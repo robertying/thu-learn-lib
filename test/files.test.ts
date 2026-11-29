@@ -139,6 +139,18 @@ describe('getFileList', () => {
     ]);
   });
 
+  it('reads a missing file type and size as empty text', async () => {
+    const server = new FakeServer()
+      .on('GET', URLS.LEARN_FILE_LIST('c1', CourseType.STUDENT), () =>
+        success([{ ...studentFile, wjlx: null, fileSize: undefined }]),
+      )
+      .on('GET', URLS.LEARN_FILE_CATEGORY_LIST('c1', CourseType.STUDENT), categories);
+    const helper = await server.loggedInHelper();
+    const [file] = await helper.getFileList('c1');
+
+    expect([file.fileType, file.size, file.remoteFile.size]).toEqual(['', '', '']);
+  });
+
   it('parses files and attaches their category', async () => {
     const server = new FakeServer()
       .on('GET', URLS.LEARN_FILE_LIST('c1', CourseType.STUDENT), () => success([studentFile]))

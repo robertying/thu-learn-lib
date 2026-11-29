@@ -4,7 +4,7 @@ import type { Session } from './request.ts';
 import type { CourseTypeOptions, Discussion, DiscussionBase, Question } from './types.ts';
 import { CourseType, FailReason } from './types.ts';
 import * as URLS from './urls.ts';
-import { decodeBase64, decodeHTML, favoriteFields, expectSuccess, toRequiredServerTime } from './utils.ts';
+import { decodeBase64, decodeHTML, favoriteFields, expectSuccess, toRequiredServerTime, toText } from './utils.ts';
 
 export async function getDiscussionList(
   s: Session,
@@ -50,10 +50,10 @@ function parseDiscussionBase(d: any): DiscussionBase {
   return {
     id: d.id,
     title: decodeHTML(d.bt),
-    publisherName: d.fbrxm,
+    publisherName: toText(d.fbrxm),
     publishTime: toRequiredServerTime(d.fbsj),
     lastReplyTime: toRequiredServerTime(d.zhhfsj),
-    lastReplierName: d.zhhfrxm,
+    lastReplierName: toText(d.zhhfrxm),
     visitCount: d.djs ?? 0, // teacher cannot fetch this
     replyCount: d.hfcs,
     ...favoriteFields(d),
