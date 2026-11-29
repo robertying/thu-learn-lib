@@ -26,6 +26,7 @@ import {
   favoriteFields,
   expectSuccess,
   isSelected,
+  itemDetail,
   toRequiredServerTime,
   optionalHtml,
   optionalText,
@@ -43,7 +44,8 @@ export const HOMEWORK_LIST_SOURCES: readonly { url: string; status: HomeworkStat
 
 /**
  * Get all homeworks （课程作业） of the specified course: 3 status lists and the excellent homework list.
- * Details (page + description) only for the homework `options.details` selects.
+ * Details (page + description) only for the homework `options.details` selects; one that fails leaves its homework
+ * without it (`DetailFailure`).
  */
 export function getHomeworkList(s: Session, courseID: string, options?: HomeworkListOptions): Promise<Homework[]>;
 
@@ -106,7 +108,9 @@ async function getStudentHomeworkList(s: Session, courseID: string, options: Hom
         ...h,
         excellentHomeworkList: excellentHomeworkListByHomework && (excellentHomeworkListByHomework[h.baseId] ?? []),
       };
-      return isSelected(options.details, homework) ? { ...homework, ...(await getHomeworkDetail(s, h)) } : homework;
+      return isSelected(options.details, homework)
+        ? { ...homework, ...(await itemDetail(getHomeworkDetail(s, h))) }
+        : homework;
     }),
   );
 }

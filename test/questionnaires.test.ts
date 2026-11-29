@@ -81,13 +81,20 @@ describe('getQuestionnaireList', () => {
     expect(server.requests.at(-1)?.form?.get('wjid')).toBe('w2');
   });
 
-  it('rejects with INVALID_RESPONSE when the questions are not a list', async () => {
+  it('keeps a questionnaire whose questions are not a list, without them and with the error', async () => {
     const server = new FakeServer()
       .on('POST', URLS.LEARN_QNR_LIST_ONGOING, () => success({ aaData: [qnr('w1', '投票', null)] }))
-      .on('POST', URLS.LEARN_QNR_LIST_ENDED, () => success({ aaData: [] }))
-      .on('POST', URLS.LEARN_QNR_DETAIL, () => json({ result: 'error' }));
+      .on('POST', URLS.LEARN_QNR_LIST_ENDED, () => success({ aaData: [qnr('w2', '问卷', '2025-01-01')] }))
+      .on('POST', URLS.LEARN_QNR_DETAIL, (req) => (field(req, 'wjid') === 'w1' ? json({ result: 'error' }) : json([])));
     const helper = await server.loggedInHelper();
-    await expect(helper.getQuestionnaireList('c1', { details: 'all' })).rejects.toHaveProperty(
+    const [w1, w2] = await helper.getQuestionnaireList('c1', { details: 'all' });
+
+    expect(w1).toMatchObject({ id: 'w1' });
+    expect(w1).not.toHaveProperty('detail');
+    expect(w1.detailError).toHaveProperty('reason', FailReason.INVALID_RESPONSE);
+    expect(w2).toMatchObject({ id: 'w2', detail: [] });
+    expect(w2).not.toHaveProperty('detailError');
+    await expect(helper.getQuestionnaireDetail('c1', 'w1')).rejects.toHaveProperty(
       'reason',
       FailReason.INVALID_RESPONSE,
     );

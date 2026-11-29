@@ -228,7 +228,7 @@ export interface CourseNotificationDetail {
   attachment?: RemoteFile;
 }
 
-export type CourseNotification = CourseNotificationBase & CourseNotificationDetail;
+export type CourseNotification = CourseNotificationBase & CourseNotificationDetail & DetailFailure;
 
 export interface FileCategory {
   id: string;
@@ -381,7 +381,7 @@ export interface HomeworkDetail {
   gradeAttachment?: RemoteFile;
 }
 
-export type Homework = HomeworkBase & HomeworkDetail;
+export type Homework = HomeworkBase & HomeworkDetail & DetailFailure;
 
 export const HomeworkCompletionType = {
   INDIVIDUAL: 1,
@@ -534,7 +534,7 @@ export declare namespace QuestionnaireType {
   type SURVEY = typeof QuestionnaireType.SURVEY;
 }
 
-export interface Questionnaire {
+export interface Questionnaire extends DetailFailure {
   id: string;
   type: QuestionnaireType;
   title: string;
@@ -549,6 +549,17 @@ export interface Questionnaire {
   url: string;
   /** the questions; only for the questionnaires `getQuestionnaireList`'s `details` selects (by default none) */
   detail?: QuestionnaireDetail[];
+}
+
+/**
+ * An item of a list that fetches per-item details (`getNotificationList`'s `attachments`, `getHomeworkList`'s and
+ * `getQuestionnaireList`'s `details`). When the item's own request fails on its own (`INVALID_RESPONSE`,
+ * `UNEXPECTED_STATUS`, `REQUEST_TIMEOUT` or `NETWORK_ERROR`), the list still resolves and that item comes as the list
+ * gave it, without its detail, and with the error here; ask for the detail again later. Any other failure (a login,
+ * an expired session that couldn't be renewed) still rejects the list.
+ */
+export interface DetailFailure {
+  detailError?: ApiError;
 }
 
 /** which items get their extra per-item requests: none (default), all, or those the predicate accepts */

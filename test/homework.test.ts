@@ -2,7 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ContentType, CourseType, FailReason, HomeworkGradeLevel, homeworkContentHtml } from '../src/index.ts';
 import type { Request } from './helpers/fake-server.ts';
-import { FakeServer, base64, courseIdOf, field, html, json, success } from './helpers/fake-server.ts';
+import {
+  FakeServer,
+  PASSWORD,
+  base64,
+  courseIdOf,
+  credential,
+  field,
+  html,
+  json,
+  success,
+} from './helpers/fake-server.ts';
 import { HOMEWORK_LIST_SOURCES, homeworkSubmitForm } from '../src/homework.ts';
 import * as URLS from '../src/urls.ts';
 
@@ -321,6 +331,49 @@ describe('getHomeworkList (student)', () => {
     const server = setup().on('POST', URLS.LEARN_HOMEWORK_LIST_GRADED, () => json({ result: 'error' }));
     const helper = await server.loggedInHelper();
     await expect(helper.getHomeworkList('c1')).rejects.toHaveProperty('reason', FailReason.INVALID_RESPONSE);
+  });
+
+  it('keeps a homework whose detail fails, without the detail and with its error', async () => {
+    const server = setup().on('POST', URLS.LEARN_HOMEWORK_DETAIL, (req) =>
+      field(req, 'id') === 'h2'
+        ? json({ result: 'error' })
+        : json({ result: 'success', msg: `detail ${field(req, 'id')}` }),
+    );
+    const helper = await server.loggedInHelper();
+    const [h1, h2, h3] = await helper.getHomeworkList('c1', { details: 'all' });
+
+    expect(h2).toMatchObject({ id: 's-h2', title: 'HW & h2' });
+    expect(h2).not.toHaveProperty('description');
+    expect(h2.detailError).toHaveProperty('reason', FailReason.INVALID_RESPONSE);
+    expect([h1.description, h3.description]).toEqual(['detail h1', 'detail h3']);
+    expect(h1).not.toHaveProperty('detailError');
+  });
+
+  it('keeps a homework whose page has no answer in time', async () => {
+    const server = setup().on('GET', URLS.LEARN_HOMEWORK_PAGE('', ''), (req) =>
+      req.url.searchParams.get('xszyid') === 's-h1'
+        ? new Promise<Response>(() => {})
+        : html(page(req.url.searchParams.get('xszyid')!)),
+    );
+    const helper = await server.loggedInHelper({ requestTimeout: 50 });
+    const [h1, h2] = await helper.getHomeworkList('c1', { details: 'all' });
+
+    expect(h1.detailError).toHaveProperty('reason', FailReason.REQUEST_TIMEOUT);
+    expect(h2.answerContent).toBe('answer s-h2');
+  });
+
+  it('rejects when a detail needs a login that is turned down', async () => {
+    let password = PASSWORD;
+    const server = setup().on('POST', URLS.LEARN_HOMEWORK_DETAIL, () => {
+      password = 'changed on the website';
+      server.expireSession();
+      return new Response('', { status: 403 });
+    });
+    const helper = await server.loggedInHelper({ provider: () => ({ ...credential, password }) });
+    await expect(helper.getHomeworkList('c1', { details: 'all' })).rejects.toHaveProperty(
+      'reason',
+      FailReason.BAD_CREDENTIAL,
+    );
   });
 });
 

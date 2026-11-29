@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ContentType, CourseType, FailReason } from '../src/index.ts';
 import * as URLS from '../src/urls.ts';
-import { FakeServer, base64, courseIdOf, html, json, success } from './helpers/fake-server.ts';
+import { FakeServer, PASSWORD, base64, courseIdOf, credential, html, json, success } from './helpers/fake-server.ts';
 
 const notice = (id: string, overrides: Record<string, unknown> = {}) => ({
   ggid: id,
@@ -137,6 +137,40 @@ describe('getNotificationList', () => {
     );
     const helper = await server.loggedInHelper();
     await expect(helper.getNotificationList('c1')).rejects.toHaveProperty('reason', FailReason.INVALID_RESPONSE);
+  });
+
+  it("keeps a notice whose attachment page fails, without the attachment and with the page's error", async () => {
+    const server = setup()
+      .on('POST', URLS.LEARN_NOTIFICATION_LIST(CourseType.STUDENT, false), () =>
+        success({ aaData: [notice('n1', { fjmc: 'a.pdf' }), notice('n2', { fjmc: 'slides.pdf' })] }),
+      )
+      .on('GET', URLS.LEARN_NOTIFICATION_DETAIL('', '', CourseType.STUDENT), (req) => {
+        const id = req.url.searchParams.get('id')!;
+        return id === 'n1' ? html('server error', 500) : html(detailPage(`file-${id}`));
+      });
+    const helper = await server.loggedInHelper();
+    const [n1, n2, n3] = await helper.getNotificationList('c1', { attachments: 'all' });
+
+    expect(n1).toMatchObject({ id: 'n1', attachmentName: 'a.pdf' });
+    expect(n1).not.toHaveProperty('attachment');
+    expect(n1.detailError).toHaveProperty('reason', FailReason.UNEXPECTED_STATUS);
+    expect(n2.attachment?.id).toBe('file-n2');
+    expect(n2).not.toHaveProperty('detailError');
+    expect(n3).not.toHaveProperty('detailError');
+  });
+
+  it('rejects when an attachment page needs a login that is turned down', async () => {
+    let password = PASSWORD;
+    const server = setup().on('GET', URLS.LEARN_NOTIFICATION_DETAIL('', '', CourseType.STUDENT), () => {
+      password = 'changed on the website';
+      server.expireSession();
+      return new Response('', { status: 403 });
+    });
+    const helper = await server.loggedInHelper({ provider: () => ({ ...credential, password }) });
+    await expect(helper.getNotificationList('c1', { attachments: 'all' })).rejects.toHaveProperty(
+      'reason',
+      FailReason.BAD_CREDENTIAL,
+    );
   });
 });
 

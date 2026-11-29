@@ -12,6 +12,7 @@ import {
   favoriteFields,
   expectSuccess,
   isSelected,
+  itemDetail,
   toRequiredServerTime,
   toServerTime,
   toText,
@@ -19,7 +20,8 @@ import {
 
 /**
  * Get all questionnaires （课程问卷/QNR） of the specified course: ongoing and ended lists.
- * Questions (`detail`, 1 request each) only for the questionnaires `options.details` selects (default `'none'`).
+ * Questions (`detail`, 1 request each) only for the questionnaires `options.details` selects (default `'none'`); one
+ * that fails leaves its questionnaire without them (`DetailFailure`).
  */
 export async function getQuestionnaireList(
   s: Session,
@@ -34,7 +36,9 @@ export async function getQuestionnaireList(
     lists
       .flat()
       .map(async (q) =>
-        isSelected(options.details, q) ? { ...q, detail: await getQuestionnaireDetail(s, courseID, q.id) } : q,
+        isSelected(options.details, q)
+          ? { ...q, ...(await itemDetail(getQuestionnaireDetail(s, courseID, q.id).then((detail) => ({ detail })))) }
+          : q,
       ),
   );
 }
