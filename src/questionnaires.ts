@@ -14,6 +14,7 @@ import {
   isSelected,
   toRequiredServerTime,
   toServerTime,
+  toText,
 } from './utils.ts';
 
 /**
@@ -52,7 +53,7 @@ async function getQuestionnaireListAtUrl(s: Session, courseID: string, url: stri
       endTime: toRequiredServerTime(e.jssj),
       uploadTime: toRequiredServerTime(e.scsj),
       uploaderId: e.scr,
-      uploaderName: e.scrxm,
+      uploaderName: toText(e.scrxm),
       submitTime: toServerTime(e.tjsj),
       ...favoriteFields(e),
       url: URLS.LEARN_QNR_SUBMIT_PAGE(e.wlkcid, e.wjid, type),

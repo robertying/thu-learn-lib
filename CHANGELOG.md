@@ -1,5 +1,10 @@
 # Changelog
 
+- v9.1.5
+  - `parseWeeks` (and `parseCourseMeeting`) return `null`, as for other text they don't know, for a week number past 53, instead of listing every week up to it: `1-3000000周` threw a `RangeError`
+  - `getCalendar` leaves out an event's `start` or `end` when its digits aren't a date and time (`25:61`, month 13), as it does for any other shape, instead of returning a `ServerTime` that parses to an invalid date
+  - Descriptive text the server leaves out is `''` instead of `null` or `undefined`, as its type says: a file's `fileType` and `size`, a notice's `publisher`, a course's `teacherNumber` and `courseNumber`, a discussion's `publisherName` and `lastReplierName`, a questionnaire's `uploaderName`, and a calendar event's `location`, `status`, and `courseName`. A number there becomes its digits
+
 - v9.1.4
   - `setLanguage` reads the server's answer like a page, so when the session has expired (Web Learning's 200 login page) it logs in again and switches, instead of resolving and changing `getCurrentLanguage()` while the server kept the old language. A status other than 200 still rejects with `OPERATION_FAILED`
   - Errors no longer carry the query of a URL: `REQUEST_TIMEOUT`'s `extra.url` left the CSRF token in it, and `DEVICE_NOT_TRUSTED`'s `extra` whatever id.tsinghua.edu.cn put in its second-factor URL. Apps log errors and may send them to crash reporting

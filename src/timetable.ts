@@ -19,6 +19,9 @@ export const CLASS_PERIOD_TIMES: Readonly<Record<number, readonly [string, strin
 /** weeks in a regular term, for "every other week", "last eight weeks" and the like */
 const TERM_WEEKS = 16;
 
+/** no semester is longer than a year; a week number past it is text the parser doesn't know, not a range to list */
+const MAX_WEEK = 53;
+
 const range = (from: number, to: number, step = 1): number[] => {
   const weeks: number[] = [];
   for (let w = from; w <= to; w += step) weeks.push(w);
@@ -66,7 +69,9 @@ export function parseWeeks(text: string): number[] | null {
     const match = /^(\d+)(?:[-~～–—](\d+))?$/.exec(part);
     if (!match) return null;
     const from = Number(match[1]);
-    weeks.push(...range(from, match[2] ? Number(match[2]) : from));
+    const to = match[2] ? Number(match[2]) : from;
+    if (to > MAX_WEEK) return null;
+    weeks.push(...range(from, to));
   }
   return weeks;
 }

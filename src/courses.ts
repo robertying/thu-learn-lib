@@ -5,7 +5,7 @@ import type { CourseInfo, CourseListOptions, SemesterInfo } from './types.ts';
 import { CourseType, FailReason } from './types.ts';
 import * as URLS from './urls.ts';
 import { parseSemesterType } from './codes.ts';
-import { apiError, decodeHTML, expectSuccess } from './utils.ts';
+import { apiError, decodeHTML, expectSuccess, toText } from './utils.ts';
 
 export async function getSemesterIdList(s: Session): Promise<string[]> {
   const json = await s.fetchJsonWithToken(URLS.LEARN_SEMESTER_LIST);
@@ -64,8 +64,8 @@ export async function getCourseList(
         timeAndLocation,
         url: URLS.LEARN_COURSE_PAGE(c.wlkcid, courseType),
         teacherName: c.jsm ?? '', // teacher can not fetch this
-        teacherNumber: c.jsh,
-        courseNumber: c.kch,
+        teacherNumber: toText(c.jsh),
+        courseNumber: toText(c.kch),
         courseIndex: Number(c.kxh), // c.kxh could be string (teacher mode) or number (student mode)
         courseType,
       } satisfies CourseInfo;

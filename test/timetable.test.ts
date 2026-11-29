@@ -27,6 +27,9 @@ describe('parseWeeks', () => {
     ['Odd weeks', [1, 3, 5, 7, 9, 11, 13, 15]],
     ['Even weeks', [2, 4, 6, 8, 10, 12, 14, 16]],
     ['Strange', null],
+    // a week no semester has is unknown text, not a range to list
+    ['1-3000000周', null],
+    ['99周', null],
   ])('%s', (text, weeks) => {
     expect(parseWeeks(text)).toEqual(weeks);
   });

@@ -17,6 +17,7 @@ import {
   optionalText,
   toServerTime,
   urlOf,
+  toText,
 } from '../src/utils.ts';
 
 describe('toServerTime', () => {
@@ -173,6 +174,18 @@ describe('decodeUtf8Bytes', () => {
       expect(decodeUtf8Bytes(bytesOf(values))).toBe(expected);
       expect(reference(values)).toBe(expected);
     }
+  });
+});
+
+describe('toText', () => {
+  it.each([
+    ['pdf', 'pdf'],
+    [2021010101, '2021010101'],
+    [null, ''],
+    [undefined, ''],
+    [{}, ''],
+  ])('%j', (value, text) => {
+    expect(toText(value)).toBe(text);
   });
 });
 

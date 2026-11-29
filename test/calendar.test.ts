@@ -70,6 +70,22 @@ describe('splitCalendarRange', () => {
 });
 
 describe('getCalendar', () => {
+  it('leaves out a time that is not one, and reads missing text as empty', async () => {
+    const server = setup(() =>
+      jsonp([
+        { dd: null, fl: 1, kssj: '25:61', jssj: '09:35', nq: '2025-03-03' },
+        { dd: '6A101', fl: '上课', kssj: '08:00', jssj: '09:35', nq: '2025-13-45', nr: 'Calculus' },
+      ]),
+    );
+    const helper = await server.loggedInHelper();
+    const { events } = await helper.getCalendar('20250301', '20250328');
+
+    expect(events).toEqual([
+      { location: '', status: '1', start: undefined, end: '2025-03-03T09:35:00+08:00', courseName: '' },
+      { location: '6A101', status: '上课', start: undefined, end: undefined, courseName: 'Calculus' },
+    ]);
+  });
+
   it('gets a registrar ticket, authenticates and parses the JSONP calendar', async () => {
     const server = setup(() =>
       jsonp([{ dd: '6A101', fl: '上课', kssj: '08:00', jssj: '09:35', nq: '2025-03-03', nr: 'Calculus' }]),

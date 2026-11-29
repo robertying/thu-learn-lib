@@ -22,6 +22,7 @@ import {
   isSet,
   toRequiredServerTime,
   toServerTime,
+  toText,
 } from './utils.ts';
 
 /**
@@ -67,7 +68,7 @@ async function getNotificationListKind(
       content: decodeBase64(n.ggnr),
       title: decodeHTML(n.bt),
       url: URLS.LEARN_NOTIFICATION_DETAIL(courseID, n.ggid, courseType),
-      publisher: n.fbrxm,
+      publisher: toText(n.fbrxm),
       hasRead: n.sfyd === YES,
       markedImportant: isSet(n.sfqd), // string '1' for a teacher, number 1 for a student
       publishTime: toRequiredServerTime(n.fbsj && typeof n.fbsj === 'string' ? n.fbsj : n.fbsjStr),

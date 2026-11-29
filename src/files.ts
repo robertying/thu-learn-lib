@@ -5,7 +5,16 @@ import type { CourseFile, CourseTypeOptions, FileCategory, FileListOptions } fro
 import { getFavorites } from './favorites.ts';
 import { ContentType, CourseType, FailReason } from './types.ts';
 import * as URLS from './urls.ts';
-import { YES, decodeHTML, expectSuccess, formatFileSize, isSet, toNumber, toRequiredServerTime } from './utils.ts';
+import {
+  YES,
+  decodeHTML,
+  expectSuccess,
+  formatFileSize,
+  isSet,
+  toNumber,
+  toRequiredServerTime,
+  toText,
+} from './utils.ts';
 
 /** Get all files （课程文件） of the specified course; `category` is left out if the categories can't be fetched. */
 export async function getFileList(s: Session, courseID: string, options: FileListOptions = {}): Promise<CourseFile[]> {
@@ -51,7 +60,7 @@ function parseFile(s: Session, f: any, courseType: CourseType): CourseFile {
     title,
     description: decodeHTML(f.ms),
     rawSize: toNumber(f.wjdx),
-    size: f.fileSize,
+    size: toText(f.fileSize),
     uploadTime,
     publishTime: uploadTime,
     downloadUrl,
@@ -60,13 +69,13 @@ function parseFile(s: Session, f: any, courseType: CourseType): CourseFile {
     markedImportant: isSet(f.sfqd), // string '1' for a teacher, number 1 for a student
     visitCount: toNumber(f.xsllcs ?? f.llcs),
     downloadCount: toNumber(f.xzcs),
-    fileType: f.wjlx,
+    fileType: toText(f.wjlx),
     remoteFile: {
       id: fileId,
       name: title,
       downloadUrl,
       previewUrl,
-      size: f.fileSize,
+      size: toText(f.fileSize),
     },
   };
 }
@@ -144,7 +153,7 @@ async function getStudentFileListByCategory(s: Session, courseID: string, catego
       previewUrl,
       isNew: isSet(f[COLUMN.IS_NEW]),
       markedImportant: isSet(f[COLUMN.MARKED_IMPORTANT]),
-      fileType: f[COLUMN.FILE_TYPE],
+      fileType: toText(f[COLUMN.FILE_TYPE]),
       remoteFile: {
         id: fileId,
         name: title,

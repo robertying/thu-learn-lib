@@ -5,7 +5,7 @@ import { bodyText, discard } from './request.ts';
 import type { ApiError, CalendarEvent, CalendarOptions, CalendarRange, CalendarResult, ServerTime } from './types.ts';
 import { FailReason } from './types.ts';
 import * as URLS from './urls.ts';
-import { $, JSONP_EXTRACTOR_NAME, apiError, extractJSONPResult, withoutQuery } from './utils.ts';
+import { $, JSONP_EXTRACTOR_NAME, apiError, extractJSONPResult, toText, withoutQuery } from './utils.ts';
 
 /**
  * The registrar often fails for ranges longer than about a month, so longer ranges are fetched in windows of this many
@@ -145,11 +145,16 @@ async function signInToRegistrar(s: Session): Promise<void> {
   }
 }
 
-/** a registrar date (`YYYY-MM-DD`) and time (`HH:mm`) as a `ServerTime`; `undefined` for any other shape */
-const beijingTime = (date: unknown, time: unknown): ServerTime | undefined =>
-  typeof date === 'string' && typeof time === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{2}:\d{2}$/.test(time)
-    ? `${date}T${time}:00+08:00`
-    : undefined;
+/**
+ * a registrar date (`YYYY-MM-DD`) and time (`HH:mm`) as a `ServerTime`; `undefined` for any other shape, and for
+ * digits that aren't a time (`25:61`), which would parse to an invalid date
+ */
+const beijingTime = (date: unknown, time: unknown): ServerTime | undefined => {
+  if (typeof date !== 'string' || typeof time !== 'string') return undefined;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return undefined;
+  const serverTime: ServerTime = `${date}T${time}:00+08:00`;
+  return Number.isFinite(Date.parse(serverTime)) ? serverTime : undefined;
+};
 
 async function fetchWindow(s: Session, range: CalendarRange, graduate: boolean): Promise<CalendarEvent[]> {
   const response = await s.rawFetch(
@@ -167,11 +172,11 @@ async function fetchWindow(s: Session, range: CalendarRange, graduate: boolean):
   }
 
   return result.map<CalendarEvent>((i) => ({
-    location: i.dd,
-    status: i.fl,
+    location: toText(i.dd),
+    status: toText(i.fl),
     start: beijingTime(i.nq, i.kssj),
     end: beijingTime(i.nq, i.jssj),
-    courseName: i.nr,
+    courseName: toText(i.nr),
   }));
 }
 

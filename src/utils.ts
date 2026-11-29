@@ -257,6 +257,13 @@ export const isSet = (flag: unknown): boolean => flag === true || Number(flag) =
 /** a count or size, which the server sends as a number or a string */
 export const toNumber = (value: unknown): number => Number(value ?? 0) || 0;
 
+/**
+ * A descriptive field typed as text (a name, a file type, a place): a number becomes its digits, and anything else
+ * that isn't a string (missing, `null`) is `''`, so callers can use it as the string its type says it is.
+ */
+export const toText = (value: unknown): string =>
+  typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '';
+
 /** `isFavorite` (`sfsc`) and `comment` (`bznr`), which every list item carries */
 export const favoriteFields = (raw: { sfsc?: unknown; bznr?: unknown }): { isFavorite: boolean; comment?: string } => ({
   isFavorite: raw.sfsc === YES,
