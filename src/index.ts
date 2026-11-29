@@ -177,7 +177,8 @@ export class Learn2018Helper {
   /**
    * Get all notifications （课程公告） of the specified course.
    * Attachments are only fetched (one request per notice) for the notices `options.attachments` selects;
-   * use `getNotificationAttachment` for the others.
+   * use `getNotificationAttachment` for the others. A notice whose attachment request fails on its own comes without
+   * it, with `detailError` (see `DetailFailure`).
    */
   public async getNotificationList(courseID: string, options?: NotificationListOptions): Promise<CourseNotification[]> {
     return parsed(notices.getNotificationList(this.#session, courseID, options));
@@ -232,7 +233,8 @@ export class Learn2018Helper {
   /**
    * Get all homeworks （课程作业） of the specified course, with the excellent homework list (without details).
    * Details (page + description, two requests per homework) are only fetched for the homework `options.details`
-   * selects; use `getHomeworkDetail` for the others.
+   * selects; use `getHomeworkDetail` for the others. A homework whose detail requests fail on their own comes without
+   * the detail, with `detailError` (see `DetailFailure`).
    */
   public async getHomeworkList(courseID: string, options?: HomeworkListOptions): Promise<Homework[]>;
   public async getHomeworkList(courseID: string, options: TeacherHomeworkListOptions): Promise<HomeworkTA[]>;
@@ -276,7 +278,8 @@ export class Learn2018Helper {
   /**
    * Get all questionnaires （课程问卷/QNR） of the specified course.
    * Questions (`detail`, one request per questionnaire) only for the questionnaires `options.details` selects;
-   * use `getQuestionnaireDetail` for the others.
+   * use `getQuestionnaireDetail` for the others. A questionnaire whose questions request fails on its own comes
+   * without them, with `detailError` (see `DetailFailure`).
    */
   public async getQuestionnaireList(courseID: string, options?: QuestionnaireListOptions): Promise<Questionnaire[]> {
     return parsed(questionnaires.getQuestionnaireList(this.#session, courseID, options));

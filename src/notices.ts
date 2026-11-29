@@ -20,6 +20,7 @@ import {
   favoriteFields,
   isSelected,
   isSet,
+  itemDetail,
   toRequiredServerTime,
   toServerTime,
   toText,
@@ -27,7 +28,7 @@ import {
 
 /**
  * Get all notifications （课程公告） of the specified course: current and expired lists.
- * Attachments only for the notices `options.attachments` selects.
+ * Attachments only for the notices `options.attachments` selects; one that fails leaves its notice without it (`DetailFailure`).
  */
 export async function getNotificationList(
   s: Session,
@@ -42,7 +43,10 @@ export async function getNotificationList(
   return Promise.all(
     lists.flat().map(async (n): Promise<CourseNotification> => {
       if (!n.attachmentName || !isSelected(options.attachments, n)) return n;
-      return { ...n, attachment: await getNotificationAttachment(s, n, { courseType }) };
+      return {
+        ...n,
+        ...(await itemDetail(getNotificationAttachment(s, n, { courseType }).then((attachment) => ({ attachment })))),
+      };
     }),
   );
 }

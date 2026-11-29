@@ -1,6 +1,7 @@
 # Changelog
 
-- v9.1.5
+- v9.2.0
+  - A notice's attachment, a homework's detail or a questionnaire's questions that `getNotificationList`, `getHomeworkList` or `getQuestionnaireList` fetch per item no longer fail the whole list when that item's request fails with `INVALID_RESPONSE`, `UNEXPECTED_STATUS`, `REQUEST_TIMEOUT` or `NETWORK_ERROR`: the item comes as the list gave it, without its detail, and with the error in the new `detailError` (`DetailFailure`), so callers can ask for it again later. A login that fails, or an expired session that can't be renewed, still rejects the list
   - `parseWeeks` (and `parseCourseMeeting`) return `null`, as for other text they don't know, for a week number past 53, instead of listing every week up to it: `1-3000000周` threw a `RangeError`
   - `getCalendar` leaves out an event's `start` or `end` when its digits aren't a date and time (`25:61`, month 13), as it does for any other shape, instead of returning a `ServerTime` that parses to an invalid date
   - Descriptive text the server leaves out is `''` instead of `null` or `undefined`, as its type says: a file's `fileType` and `size`, a notice's `publisher`, a course's `teacherNumber` and `courseNumber`, a discussion's `publisherName` and `lastReplierName`, a questionnaire's `uploaderName`, and a calendar event's `location`, `status`, and `courseName`. A number there becomes its digits

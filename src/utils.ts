@@ -3,7 +3,7 @@
 import * as cheerio from 'cheerio/slim';
 import { decodeHTML as _decodeHTML } from 'entities';
 
-import type { ApiError, DetailSelector, Fetch } from './types.ts';
+import type { ApiError, DetailFailure, DetailSelector, Fetch } from './types.ts';
 import { FailReason } from './types.ts';
 
 /**
@@ -30,6 +30,21 @@ export const apiError = (reason: FailReason, extra?: unknown): ApiError =>
 export const parsed = <T>(promise: Promise<T>): Promise<T> =>
   promise.catch((err: unknown) => {
     throw err instanceof TypeError ? apiError(FailReason.INVALID_RESPONSE, { error: String(err) }) : err;
+  });
+
+// failures of one request that say nothing about the session, so the other requests of a list can still succeed
+const ITEM_FAILURES: ReadonlySet<unknown> = new Set<FailReason>([
+  FailReason.INVALID_RESPONSE,
+  FailReason.UNEXPECTED_STATUS,
+  FailReason.REQUEST_TIMEOUT,
+  FailReason.NETWORK_ERROR,
+]);
+
+/** one list item's detail, or the `DetailFailure` its request ended in (see there); other failures reject */
+export const itemDetail = <D>(detail: Promise<D>): Promise<D | Required<DetailFailure>> =>
+  parsed(detail).catch((err: unknown) => {
+    if (ITEM_FAILURES.has((err as ApiError | undefined)?.reason)) return { detailError: err as ApiError };
+    throw err;
   });
 
 /** throw `apiError(reason, json)` unless the server's JSON answer says `result: 'success'` */
