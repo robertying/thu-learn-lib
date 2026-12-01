@@ -1,6 +1,6 @@
 {
   "name": "@robertying/thu-learn-lib",
-  "version": "9.2.0",
+  "version": "9.2.1",
   "description": "a JavaScript library to provide a program-friendly interface to Web Learning (2018) of Tsinghua University",
   "keywords": [
     "learn2018",
@@ -51,22 +51,22 @@
     "cheerio": "^1.2.0",
     "entities": "^9.0.0",
     "fetch-cookie": "^3.2.0",
-    "sm-crypto": "^0.5.8",
+    "sm-crypto": "^0.5.9",
     "tough-cookie": "^6.1.0"
   },
   "devDependencies": {
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.11",
     "@types/sm-crypto": "0.3.4",
-    "@vitest/coverage-v8": "5.1.0",
+    "@vitest/coverage-v8": "5.1.2",
     "dotenv": "18.0.10",
-    "oxfmt": "0.78.0",
-    "oxlint": "1.93.0",
-    "oxlint-tsgolint": "7.0.2007",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
     "typescript": "7.0.2",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=22"
   },
-  "packageManager": "pnpm@12.21.0+sha512.66fd8278ee28935ce951792d34367ff3af5c432a2756445823029533835b8da529bbe0be5130afd56ed0713fb8789e47bad82d93bd5ae2fe54b15562d6276ef0"
+  "packageManager": "pnpm@12.25.1+sha512.a6c677d7034d3d79af136f33db33cd6d4133d73fa565a06bd64a8f096d2537dd87a08d68e18ff377771ff51c18e2ec31be03b44670eb19e241890eae3aed016a"
 }

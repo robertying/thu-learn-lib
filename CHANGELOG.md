@@ -1,5 +1,8 @@
 # Changelog
 
+- v9.2.1
+  - Requires sm-crypto 0.5.9 or newer. Login only uses its SM2 encryption, which is unchanged; the release tightens SM2 decryption and signature checks
+
 - v9.2.0
   - A notice's attachment, a homework's detail or a questionnaire's questions that `getNotificationList`, `getHomeworkList` or `getQuestionnaireList` fetch per item no longer fail the whole list when that item's request fails with `INVALID_RESPONSE`, `UNEXPECTED_STATUS`, `REQUEST_TIMEOUT` or `NETWORK_ERROR`: the item comes as the list gave it, without its detail, and with the error in the new `detailError` (`DetailFailure`), so callers can ask for it again later. A login that fails, or an expired session that can't be renewed, still rejects the list
   - `parseWeeks` (and `parseCourseMeeting`) return `null`, as for other text they don't know, for a week number past 53, instead of listing every week up to it: `1-3000000周` threw a `RangeError`
