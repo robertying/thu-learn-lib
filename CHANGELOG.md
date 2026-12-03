@@ -1,5 +1,8 @@
 # Changelog
 
+- v9.2.2
+  - `getCalendar` reads a registrar answer whose strings JSON turns down but a browser runs: a raw control character (such as a tab in a room or course name), `\'`, or a line continuation. Such an answer failed its whole range with `INVALID_RESPONSE`, so one odd event kept a student's timetable from updating. The answer is still never run as code
+
 - v9.2.1
   - Requires sm-crypto 0.5.9 or newer. Login only uses its SM2 encryption, which is unchanged; the release tightens SM2 decryption and signature checks
 

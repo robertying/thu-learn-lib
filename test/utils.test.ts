@@ -236,6 +236,26 @@ describe('extractJSONPResult', () => {
     expect(extractJSONPResult(`${call('[1]')};`)).toEqual([1]);
   });
 
+  it("reads strings with raw control characters, \\' and line continuations as JavaScript would", () => {
+    expect(extractJSONPResult(call('[{"dd":"六教\t6A017","nr":"课程\u0001"}]'))).toEqual([
+      { dd: '六教\t6A017', nr: '课程\u0001' },
+    ]);
+    expect(
+      extractJSONPResult(
+        call(String.raw`["it\'s", "a\
+b", "c\	c", "\\'"]`),
+      ),
+    ).toEqual(["it's", 'ab', 'c\tc', "\\'"]);
+  });
+
+  it('keeps the escapes JSON allows when it reads such strings', () => {
+    // the raw tab in the second string sends the whole argument down the lenient path
+    expect(extractJSONPResult(call(`[${String.raw`"\"\\\/\b\f\n\r\t\u4e2d"`}, "\t"]`))).toEqual([
+      '"\\/\b\f\n\r\t中',
+      '\t',
+    ]);
+  });
+
   it('rejects a body that is not the call with INVALID_RESPONSE and the start of the body', () => {
     for (const body of ['<html>维护中</html>', 'other_callback([1])', `${JSONP_EXTRACTOR_NAME}([1]`, '']) {
       expect(() => extractJSONPResult(body)).toThrow(

@@ -144,9 +144,30 @@ export const optionalHtml = (html: string | undefined | null): string | undefine
 
 export const JSONP_EXTRACTOR_NAME = 'thu_learn_lib_jsonp_extractor';
 
+const controlEscape = (c: string) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`;
+
+/**
+ * JSON text whose double-quoted strings hold what JSON turns down but a hand-built JSONP body may: a raw control
+ * character (such as a tab typed into a room or course name) is escaped, `\'` becomes `'`, and a backslash before a
+ * line break (a line continuation) is dropped. Everything else is left for `JSON.parse` to judge.
+ */
+const relaxedJSONStrings = (text: string): string =>
+  text.replace(/"(?:[^"\\]|\\[^])*"/g, (literal) =>
+    // oxlint-disable-next-line no-control-regex -- control characters are what it looks for
+    literal.replace(/\\([^])|[\u0000-\u001f]/g, (match, escaped: string | undefined) => {
+      if (escaped === undefined) return controlEscape(match);
+      if (escaped === "'") return "'";
+      if (escaped === '\n' || escaped === '\r') return '';
+      if (escaped < ' ') return controlEscape(escaped);
+      return match;
+    }),
+  );
+
 /**
  * The argument of a `thu_learn_lib_jsonp_extractor(...)` JSONP body, parsed as JSON. The body is never run as code,
- * so whatever the registrar (or anything between) sends can't execute in the app.
+ * so whatever the registrar (or anything between) sends can't execute in the app. Browsers run it as JavaScript,
+ * though, so the registrar's own page still works when one event's text holds a string JSON turns down; those strings
+ * are read leniently (`relaxedJSONStrings`) rather than failing the whole range.
  */
 export function extractJSONPResult(jsonp: string): unknown {
   const prefix = `${JSONP_EXTRACTOR_NAME}(`;
@@ -154,10 +175,15 @@ export function extractJSONPResult(jsonp: string): unknown {
   if (!body.startsWith(prefix) || !body.endsWith(')')) {
     throw apiError(FailReason.INVALID_RESPONSE, jsonp.slice(0, 200));
   }
+  const argument = body.slice(prefix.length, -1);
   try {
-    return JSON.parse(body.slice(prefix.length, -1));
+    return JSON.parse(argument);
   } catch (err) {
-    throw apiError(FailReason.INVALID_RESPONSE, { error: String(err), text: jsonp.slice(0, 200) });
+    try {
+      return JSON.parse(relaxedJSONStrings(argument));
+    } catch {
+      throw apiError(FailReason.INVALID_RESPONSE, { error: String(err), text: jsonp.slice(0, 200) });
+    }
   }
 }
 
