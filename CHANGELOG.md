@@ -1,5 +1,8 @@
 # Changelog
 
+- v9.2.2
+  - `login` signs in to Web Learning with the SSO ticket at `/f/j_spring_security_thauth_roaming_entry`, where the website itself goes. Since 2026-12-08 the `/b/` path answers 403 without a CSRF token, so every login failed with `ERROR_ROAMING`
+
 - v9.2.1
   - Requires sm-crypto 0.5.9 or newer. Login only uses its SM2 encryption, which is unchanged; the release tightens SM2 decryption and signature checks
 

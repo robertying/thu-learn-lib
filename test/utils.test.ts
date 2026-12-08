@@ -279,7 +279,7 @@ describe('looksLikeLoginPage', () => {
     expect(looksLikeLoginPage('<img src="/res/app/wlxt/img/log_fail.png">')).toBe(true);
     expect(looksLikeLoginPage('<script>location="/f/login_timeout"</script>')).toBe(true);
     expect(looksLikeLoginPage('<a href="https://id.tsinghua.edu.cn/do/off/ui/auth/login/form">')).toBe(true);
-    expect(looksLikeLoginPage('<a href="/b/j_spring_security_thauth_roaming_entry?ticket=x">')).toBe(true);
+    expect(looksLikeLoginPage('<a href="/f/j_spring_security_thauth_roaming_entry?ticket=x">')).toBe(true);
   });
 
   it('does not take other pages, or long pages that mention the login, for a login page', () => {
