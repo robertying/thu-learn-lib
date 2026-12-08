@@ -1,5 +1,8 @@
 # Changelog
 
+- v9.2.3
+  - A login that id.tsinghua.edu.cn answers with its second-factor page also rejects with `DEVICE_NOT_TRUSTED` when the page only loads the second-factor script (`/dist/doubleauth/`) or says 二次验证, instead of falling through to `ERROR_FETCH_FROM_ID`
+
 - v9.2.2
   - `login` signs in to Web Learning with the SSO ticket at `/f/j_spring_security_thauth_roaming_entry`, where the website itself goes. Since 2026-12-08 the `/b/` path answers 403 without a CSRF token, so every login failed with `ERROR_ROAMING`
 

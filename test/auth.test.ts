@@ -146,6 +146,18 @@ describe('login', () => {
       const server = secondFactor('<html><body><p>请完成二次认证</p></body></html>');
       await expect(server.helper().login(credential)).rejects.toHaveProperty('reason', FailReason.DEVICE_NOT_TRUSTED);
     });
+
+    it('rejects with DEVICE_NOT_TRUSTED for a page that only loads the second-factor script', async () => {
+      const server = secondFactor(
+        '<html><head><title>Login</title></head><body><div id="root"></div><script src="/v2/dist/doubleauth/doubleAuth.bundle.js?v=20261208062934"></script></body></html>',
+      );
+      await expect(server.helper().login(credential)).rejects.toHaveProperty('reason', FailReason.DEVICE_NOT_TRUSTED);
+    });
+
+    it('rejects with DEVICE_NOT_TRUSTED for a page that asks for 二次验证', async () => {
+      const server = secondFactor('<html><body><p>本次登录需要进行二次验证</p></body></html>');
+      await expect(server.helper().login(credential)).rejects.toHaveProperty('reason', FailReason.DEVICE_NOT_TRUSTED);
+    });
   });
 
   it('rejects with ERROR_FETCH_FROM_ID when the SSO server answers with an error', async () => {
