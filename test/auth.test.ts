@@ -51,6 +51,14 @@ describe('login', () => {
     expect(form.get('fingerPrint')).toBe(FINGERPRINT);
   });
 
+  it('signs in to Web Learning with the ticket at the roaming entry under /f/', async () => {
+    const server = new FakeServer();
+    await server.helper().login(credential);
+    expect(server.requests[2].url.href).toBe(
+      'https://learn.tsinghua.edu.cn/f/j_spring_security_thauth_roaming_entry?ticket=ticket-1',
+    );
+  });
+
   it('uses the CredentialProvider when called without arguments', async () => {
     const server = new FakeServer();
     const helper = server.helper({ provider: () => Promise.resolve(credential) });
