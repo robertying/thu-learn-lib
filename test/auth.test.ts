@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CourseType, FailReason, Language } from '../src/index.ts';
+import { CourseType, FailReason, Language, ROAMING_ENTRY_URL, SSO_LOGIN_URL } from '../src/index.ts';
 import * as URLS from '../src/urls.ts';
 import { urlOf } from '../src/utils.ts';
 import {
@@ -25,6 +25,18 @@ const secondFactor = (page: string, url?: string) =>
     },
     { public: true },
   );
+
+/** a server whose SSO check answers with a link to `href`, and that signs in at `entry` */
+const handingOut = (href: string, entry: string) => {
+  const server = new FakeServer();
+  return server
+    .on('POST', URLS.ID_LOGIN_CHECK, () => html(`<html><body><a href="${href}">go</a></body></html>`), {
+      public: true,
+    })
+    .on('GET', entry, (req) => server.fetch(URLS.LEARN_AUTH_ROAM(req.url.searchParams.get('ticket') ?? '')), {
+      public: true,
+    });
+};
 
 describe('login', () => {
   it('logs in through SSO and reads the CSRF token and language', async () => {
@@ -57,6 +69,34 @@ describe('login', () => {
     expect(server.requests[2].url.href).toBe(
       'https://learn.tsinghua.edu.cn/f/j_spring_security_thauth_roaming_entry?ticket=ticket-1',
     );
+  });
+
+  it('exports the addresses the login starts and ends at', async () => {
+    const server = new FakeServer();
+    await server.helper().login(credential);
+    expect(server.requests[0].url.href).toBe(SSO_LOGIN_URL);
+    expect(server.requests[2].url.href).toBe(`${ROAMING_ENTRY_URL}?ticket=ticket-1`);
+  });
+
+  describe('with the link id.tsinghua.edu.cn answers with', () => {
+    it('signs in where the link points when that is on Web Learning', async () => {
+      const moved = `${URLS.LEARN_PREFIX}/g/roaming_entry`;
+      const server = handingOut(`${moved}?ticket=ticket-1&from=id`, moved);
+      const helper = server.helper();
+      await helper.login(credential);
+      expect(server.requests[2].url.href).toBe(`${moved}?ticket=ticket-1&from=id`);
+      expect(helper.getCSRFToken()).toBe('csrf-1');
+    });
+
+    it.each([
+      ['another host', 'https://learn.tsinghua.edu.cn.example.com/f/entry?ticket=ticket-1'],
+      ['plain http', 'http://learn.tsinghua.edu.cn/g/roaming_entry?ticket=ticket-1'],
+      ['id.tsinghua.edu.cn itself', '/do/off/ui/auth/next?ticket=ticket-1'],
+    ])('takes only the ticket to the known entry when the link points to %s', async (_, href) => {
+      const server = handingOut(href, 'https://unused.example.com/');
+      await server.helper().login(credential);
+      expect(server.requests[2].url.href).toBe(URLS.LEARN_AUTH_ROAM('ticket-1'));
+    });
   });
 
   it('uses the CredentialProvider when called without arguments', async () => {
@@ -115,11 +155,11 @@ describe('login', () => {
     expect(server.loginCount).toBe(1);
   });
 
-  it('rejects with ERROR_FETCH_FROM_ID, not BAD_CREDENTIAL, for a page that is neither the ticket nor the login form', async () => {
+  it('rejects with UNEXPECTED_ID_RESPONSE, not BAD_CREDENTIAL, for a page that is neither the ticket nor the login form', async () => {
     const page = '<html><body><p>账号已锁定</p><a href="/f/help">help</a><script>var x = 1;</script></body></html>';
     const server = new FakeServer().on('POST', URLS.ID_LOGIN_CHECK, () => html(page), { public: true });
     await expect(server.helper().login(credential)).rejects.toEqual({
-      reason: FailReason.ERROR_FETCH_FROM_ID,
+      reason: FailReason.UNEXPECTED_ID_RESPONSE,
       extra: '账号已锁定help',
     });
   });
@@ -164,7 +204,19 @@ describe('login', () => {
     const server = new FakeServer().on('POST', URLS.ID_LOGIN_CHECK, () => new Response('', { status: 502 }), {
       public: true,
     });
+    await expect(server.helper().login(credential)).rejects.toEqual({
+      reason: FailReason.ERROR_FETCH_FROM_ID,
+      extra: { code: 502, text: '' },
+    });
+  });
+
+  it('rejects with ERROR_FETCH_FROM_ID when the login form comes without its key', async () => {
+    const server = new FakeServer().on('GET', URLS.ID_LOGIN, () => html('<html><body>维护中</body></html>'), {
+      public: true,
+    });
     await expect(server.helper().login(credential)).rejects.toHaveProperty('reason', FailReason.ERROR_FETCH_FROM_ID);
+    // the password is not sent to a page that didn't ask for it
+    expect(server.requests).toHaveLength(1);
   });
 
   it('rejects with NETWORK_ERROR, not ERROR_FETCH_FROM_ID, when the SSO server is not reached', async () => {
@@ -202,7 +254,10 @@ describe('login', () => {
       public: true,
     });
     const helper = server.helper();
-    await expect(helper.login(credential)).rejects.toEqual({ reason: FailReason.ERROR_ROAMING });
+    await expect(helper.login(credential)).rejects.toEqual({
+      reason: FailReason.ERROR_ROAMING,
+      extra: { status: 401 },
+    });
     expect(helper.getCSRFToken()).toBe('');
   });
 
@@ -210,7 +265,10 @@ describe('login', () => {
     const server = new FakeServer().on('GET', URLS.LEARN_HOMEPAGE(CourseType.STUDENT), () => html('<html></html>'), {
       public: true,
     });
-    await expect(server.helper().login(credential)).rejects.toHaveProperty('reason', FailReason.INVALID_RESPONSE);
+    await expect(server.helper().login(credential)).rejects.toEqual({
+      reason: FailReason.INVALID_RESPONSE,
+      extra: { error: 'cannot fetch CSRF token from source', status: 200 },
+    });
   });
 
   it('rejects with INVALID_RESPONSE, not a TypeError, when reading the homepage fails', async () => {

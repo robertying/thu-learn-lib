@@ -16,8 +16,11 @@ export type CompleteCredential = Credential & { username: string; password: stri
 export const isComplete = (credential: Credential | undefined): credential is CompleteCredential =>
   !!credential?.username && !!credential.password && !!credential.fingerPrint;
 
-/** sign in to id.tsinghua.edu.cn and get the ticket for Web Learning, after `HelperConfig.clearLoginCookies` */
-export async function getRoamingTicket(s: Session, credential: CompleteCredential): Promise<string> {
+/**
+ * Sign in to id.tsinghua.edu.cn, after `HelperConfig.clearLoginCookies`, and get the address that signs in to Web
+ * Learning with its ticket
+ */
+export async function getRoamingUrl(s: Session, credential: CompleteCredential): Promise<string> {
   const { username, password, fingerPrint, fingerGenPrint = '', fingerGenPrint3 = '' } = credential;
   // start from the login form without an id.tsinghua.edu.cn session: one left in the cookies may be another user's
   try {
@@ -61,17 +64,18 @@ export async function getRoamingTicket(s: Session, credential: CompleteCredentia
   // id.tsinghua.edu.cn answers with a page whose only link is the roaming URL (with the ticket), or with the login form
   // again (with its links to the password reset, guides, phone and mail) for a wrong password
   const body = $(page);
-  const ticket = ticketOf(body('a[href*="ticket="]').attr('href'));
-  if (ticket) return ticket;
+  const roaming = roamingUrlOf(body('a[href*="ticket="]').attr('href'));
+  if (roaming) return roaming;
   if (body('#theform, form[action*="/auth/login/check"]').length > 0 && body('#i_pass').length > 0) {
     throw apiError(FailReason.BAD_CREDENTIAL, textOf(body('#msg_note, .alert-danger')) || undefined);
   }
   if (asksSecondFactor(pageUrl, page, textOf(body.root()))) {
     throw apiError(FailReason.DEVICE_NOT_TRUSTED, withoutQuery(pageUrl) || undefined);
   }
-  // something else, e.g. a locked account or maintenance: not a wrong password
+  // something else, e.g. a locked account, maintenance or a page added since: not a wrong password, and not a server
+  // that failed to answer
   throw apiError(
-    FailReason.ERROR_FETCH_FROM_ID,
+    FailReason.UNEXPECTED_ID_RESPONSE,
     textOf(body('body').clone().find('script, style').remove().end()).slice(0, 200),
   );
 }
@@ -91,13 +95,22 @@ const asksSecondFactor = (url: string, page: string, text: string) =>
 
 const textOf = (el: { text(): string }) => el.text().replace(/\s+/g, ' ').trim();
 
-const ticketOf = (href: string | undefined): string | undefined => {
+/**
+ * Where the link with the ticket sends the browser, when that is on Web Learning: the server's own address still
+ * works after the entry moves. For a link to anywhere else, `LEARN_ROAMING_ENTRY` with the link's ticket, so the ticket
+ * and the session cookies it buys only ever go to Web Learning.
+ */
+const roamingUrlOf = (href: string | undefined): string | undefined => {
   if (!href) return undefined;
+  let url: URL;
   try {
-    return new URL(href, URLS.ID_PREFIX).searchParams.get('ticket') || undefined;
+    url = new URL(href, URLS.ID_PREFIX);
   } catch {
     return undefined;
   }
+  const ticket = url.searchParams.get('ticket');
+  if (!ticket) return undefined;
+  return url.origin === URLS.LEARN_PREFIX ? url.href : URLS.LEARN_AUTH_ROAM(ticket);
 };
 
 /** log in with the `CredentialProvider`; `NO_CREDENTIAL` without one, or when it gives an incomplete credential */
@@ -109,19 +122,21 @@ export async function loginWithProvider(s: Session): Promise<void> {
 
 /** log in through id.tsinghua.edu.cn, then read the CSRF token and the website language from the homepage */
 export async function login(s: Session, credential: CompleteCredential): Promise<void> {
-  const ticket = await getRoamingTicket(s, credential);
-
-  const loginResponse = await s.rawFetch(URLS.LEARN_AUTH_ROAM(ticket));
+  const loginResponse = await s.rawFetch(await getRoamingUrl(s, credential));
   // only the status matters
   discard(loginResponse);
   if (!loginResponse.ok) {
-    throw apiError(FailReason.ERROR_ROAMING);
+    throw apiError(FailReason.ERROR_ROAMING, { status: loginResponse.status });
   }
-  const courseListPageSource: string = await bodyText(await s.rawFetch(URLS.LEARN_HOMEPAGE(CourseType.STUDENT)));
+  const homepage = await s.rawFetch(URLS.LEARN_HOMEPAGE(CourseType.STUDENT));
+  const courseListPageSource: string = await bodyText(homepage);
   const tokenRegex = /^.*&_csrf=(\S*)".*$/gm;
   const tokenMatches = [...courseListPageSource.matchAll(tokenRegex)];
   if (tokenMatches.length === 0) {
-    throw apiError(FailReason.INVALID_RESPONSE, 'cannot fetch CSRF token from source');
+    throw apiError(FailReason.INVALID_RESPONSE, {
+      error: 'cannot fetch CSRF token from source',
+      status: homepage.status,
+    });
   }
   s.csrfToken = tokenMatches[0][1];
   // only now, so a failed login leaves the session it didn't replace with that session's fingerprints

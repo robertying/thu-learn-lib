@@ -68,7 +68,18 @@ export type DownloadTransport<T extends DownloadResponse> = (request: DownloadRe
 
 export const FailReason = {
   NO_CREDENTIAL: 'no credential provided',
+  /**
+   * id.tsinghua.edu.cn didn't serve the login: an error status (`extra.code`), or a login form without its key. The
+   * password was not judged.
+   */
   ERROR_FETCH_FROM_ID: 'could not fetch ticket from id.tsinghua.edu.cn',
+  /**
+   * id.tsinghua.edu.cn took the login and answered with a page that is not the ticket, the login form (`BAD_CREDENTIAL`)
+   * or the second factor (`DEVICE_NOT_TRUSTED`), e.g. a locked account, maintenance, or a page this library doesn't
+   * know yet; the start of its text is in `extra`. What the server made of the password is unknown, so sending it
+   * again and again is not safe.
+   */
+  UNEXPECTED_ID_RESPONSE: 'unrecognized answer from id.tsinghua.edu.cn',
   BAD_CREDENTIAL: 'bad credential',
   /**
    * id.tsinghua.edu.cn took the password but asks for a second factor: the device fingerprint is unknown or no longer
@@ -76,6 +87,7 @@ export const FailReason = {
    * in a browser that finishes the second factor and trusts a new fingerprint will.
    */
   DEVICE_NOT_TRUSTED: 'device not trusted',
+  /** Web Learning turned the ticket down; its HTTP status is in `extra.status` */
   ERROR_ROAMING: 'could not roam to learn.tsinghua.edu.cn',
   NOT_LOGGED_IN: 'not logged in or login timeout',
   NOT_IMPLEMENTED: 'not implemented',
@@ -93,6 +105,7 @@ export type FailReason = (typeof FailReason)[keyof typeof FailReason];
 export declare namespace FailReason {
   type NO_CREDENTIAL = typeof FailReason.NO_CREDENTIAL;
   type ERROR_FETCH_FROM_ID = typeof FailReason.ERROR_FETCH_FROM_ID;
+  type UNEXPECTED_ID_RESPONSE = typeof FailReason.UNEXPECTED_ID_RESPONSE;
   type BAD_CREDENTIAL = typeof FailReason.BAD_CREDENTIAL;
   type DEVICE_NOT_TRUSTED = typeof FailReason.DEVICE_NOT_TRUSTED;
   type ERROR_ROAMING = typeof FailReason.ERROR_ROAMING;

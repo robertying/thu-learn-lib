@@ -54,6 +54,8 @@ export { addCSRFTokenToUrl, isConnectionError, isRefusedLogin, sendDownload } fr
 export { homeworkContentHtml } from './homework.ts';
 export { CLASS_PERIOD_TIMES, parseCourseMeeting, parseWeeks, semesterWeek } from './timetable.ts';
 export * from './types.ts';
+// for an app that signs in with a browser of its own: where the login starts, and where it has succeeded
+export { ID_LOGIN as SSO_LOGIN_URL, LEARN_ROAMING_ENTRY as ROAMING_ENTRY_URL } from './urls.ts';
 
 /** the main helper class */
 export class Learn2018Helper {

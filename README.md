@@ -188,7 +188,9 @@ const saved = await helper.download(file.downloadUrl, async ({ url, headers }) =
 
 ### Errors
 
-Rejected promises carry an `ApiError`: `reason` is a `FailReason` and `extra` holds what the server answered, when there is something useful. For example, a wrong password rejects with `BAD_CREDENTIAL`, a device fingerprint id.tsinghua.edu.cn no longer trusts (it asks for a second factor) with `DEVICE_NOT_TRUSTED` (`isRefusedLogin(e)` is true for both), an expired session without a `CredentialProvider` with `NOT_LOGGED_IN`, a request that gets no answer (offline, DNS or TLS failure) with `NETWORK_ERROR`, and a slow request with `REQUEST_TIMEOUT`; `isConnectionError(e)` is true for the last two, also for a login. See `src/types.ts` for every reason and the other type definitions.
+Rejected promises carry an `ApiError`: `reason` is a `FailReason` and `extra` holds what the server answered, when there is something useful. For example, a wrong password rejects with `BAD_CREDENTIAL`, a device fingerprint id.tsinghua.edu.cn no longer trusts (it asks for a second factor) with `DEVICE_NOT_TRUSTED` (`isRefusedLogin(e)` is true for both), a page from id.tsinghua.edu.cn that is none of the answers the library knows with `UNEXPECTED_ID_RESPONSE` (what the server made of the password is unknown, so don't keep sending it), an expired session without a `CredentialProvider` with `NOT_LOGGED_IN`, a request that gets no answer (offline, DNS or TLS failure) with `NETWORK_ERROR`, and a slow request with `REQUEST_TIMEOUT`; `isConnectionError(e)` is true for the last two, also for a login. See `src/types.ts` for every reason and the other type definitions.
+
+An app that also lets the user sign in with a browser of its own can open `SSO_LOGIN_URL`, the login form the library posts to, and take the login as done when the browser reaches `ROAMING_ENTRY_URL`.
 
 ## Projects using this library
 
