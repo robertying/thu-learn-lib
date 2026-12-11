@@ -76,16 +76,17 @@ export async function getRoamingTicket(s: Session, credential: CompleteCredentia
   );
 }
 
+/** a link or script of id.tsinghua.edu.cn's second-factor pages */
+const SECOND_FACTOR_PATH = /\/(b\/doubleAuth|dist\/doubleauth)\//i;
+
 /**
- * Whether the answer is the second-factor step (the pages under `/b/doubleAuth/`, where the browser also asks to be
- * trusted), which id.tsinghua.edu.cn shows instead of the ticket for a device fingerprint it doesn't trust: by the page's
- * URL after redirects, a link or script to it (today the check answers with a page titled 二次认证 that loads
- * `/v2/dist/doubleauth/doubleAuth.bundle.js`), or its wording (二次认证; in a browser the script then draws
- * 本次登录需要进行二次验证).
+ * Whether the answer is the second-factor step, where the browser also asks to be trusted, which id.tsinghua.edu.cn
+ * shows instead of the ticket for a device fingerprint it doesn't trust: by the page's URL after redirects, a link or
+ * script to it, or its wording. `docs/server-behavior.md` ("Login") has what the server answers.
  */
 const asksSecondFactor = (url: string, page: string, text: string) =>
-  /\/b\/doubleAuth\//i.test(url) ||
-  /\/(b\/doubleAuth|dist\/doubleauth)\//i.test(page) ||
+  SECOND_FACTOR_PATH.test(url) ||
+  SECOND_FACTOR_PATH.test(page) ||
   /二次认证|二次验证|双因素认证|two-factor/i.test(text);
 
 const textOf = (el: { text(): string }) => el.text().replace(/\s+/g, ' ').trim();

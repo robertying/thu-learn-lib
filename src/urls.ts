@@ -41,7 +41,7 @@ export const ID_LOGIN = `${ID_PREFIX}/do/off/ui/auth/login/form/bb5df85216504820
 
 export const ID_LOGIN_CHECK = `${ID_PREFIX}/do/off/ui/auth/login/check`;
 
-/** where id.tsinghua.edu.cn's ticket signs in to Web Learning; the `/b/` path of old answers 403 without a CSRF token */
+/** where id.tsinghua.edu.cn's ticket signs in to Web Learning, as the website does; the same entry under `/b/` answers 403 */
 export const LEARN_AUTH_ROAM = (ticket: string) =>
   `${LEARN_PREFIX}/f/j_spring_security_thauth_roaming_entry?ticket=${encodeURIComponent(ticket)}`;
 
