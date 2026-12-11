@@ -88,6 +88,15 @@ describe('login', () => {
       expect(helper.getCSRFToken()).toBe('csrf-1');
     });
 
+    it('does not take a link that is no address for the ticket', async () => {
+      const server = handingOut('https://[learn?ticket=ticket-1', 'https://unused.example.com/');
+      await expect(server.helper().login(credential)).rejects.toHaveProperty(
+        'reason',
+        FailReason.UNEXPECTED_ID_RESPONSE,
+      );
+      expect(server.requests).toHaveLength(2);
+    });
+
     it.each([
       ['another host', 'https://learn.tsinghua.edu.cn.example.com/f/entry?ticket=ticket-1'],
       ['plain http', 'http://learn.tsinghua.edu.cn/g/roaming_entry?ticket=ticket-1'],
