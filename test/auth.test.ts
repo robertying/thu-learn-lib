@@ -53,7 +53,7 @@ describe('login', () => {
     expect(server.requests.map((r) => `${r.method} ${r.path}`)).toEqual([
       `GET ${URLS.ID_LOGIN}`,
       `POST ${URLS.ID_LOGIN_CHECK}`,
-      `GET ${URLS.LEARN_AUTH_ROAM('').split('?')[0]}`,
+      `GET ${URLS.LEARN_ROAMING_ENTRY}`,
       `GET ${URLS.LEARN_HOMEPAGE(CourseType.STUDENT)}`,
     ]);
     // the password is SM2-encrypted, never sent in clear
