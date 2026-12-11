@@ -125,7 +125,7 @@ export class FakeServer {
     );
     this.on(
       'GET',
-      URLS.LEARN_AUTH_ROAM(''),
+      URLS.LEARN_ROAMING_ENTRY,
       (req) => {
         if (!req.url.searchParams.get('ticket')?.startsWith('ticket-')) return new Response('', { status: 401 });
         this.#ssoInProgress -= 1;

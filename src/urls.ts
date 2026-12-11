@@ -45,7 +45,7 @@ export const ID_LOGIN_CHECK = `${ID_PREFIX}/do/off/ui/auth/login/check`;
 /** where id.tsinghua.edu.cn's ticket signs in to Web Learning, as the website does; the same entry under `/b/` answers 403 */
 export const LEARN_ROAMING_ENTRY = `${LEARN_PREFIX}/f/j_spring_security_thauth_roaming_entry`;
 
-export const LEARN_AUTH_ROAM = (ticket: string) => `${LEARN_ROAMING_ENTRY}?ticket=${encodeURIComponent(ticket)}`;
+export const LEARN_AUTH_ROAM = (ticket: string) => `${LEARN_ROAMING_ENTRY}?ticket=${enc(ticket)}`;
 
 export const LEARN_LOGOUT = `${LEARN_PREFIX}/f/j_spring_security_logout`;
 
