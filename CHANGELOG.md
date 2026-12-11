@@ -1,5 +1,11 @@
 # Changelog
 
+- v9.3.0
+  - `login` signs in to Web Learning at the address id.tsinghua.edu.cn's answer links to, as a browser does, when that address is on `https://learn.tsinghua.edu.cn`; a link to anywhere else still only gives its ticket to the known roaming entry. A roaming entry that moves on Web Learning no longer needs a new release
+  - A login that id.tsinghua.edu.cn answers with a page that is not the ticket, the login form, or the second factor (a locked account, maintenance, a page added since) rejects with the new `UNEXPECTED_ID_RESPONSE` instead of `ERROR_FETCH_FROM_ID`, which now only means the server didn't serve the login (an error status, or a login form without its key). Callers that retry `ERROR_FETCH_FROM_ID` should decide how often to send the password again after `UNEXPECTED_ID_RESPONSE`
+  - `ERROR_ROAMING` carries Web Learning's HTTP status in `extra.status`, and the `INVALID_RESPONSE` of a homepage without a CSRF token carries `extra.error` and `extra.status` instead of a string
+  - New exports `SSO_LOGIN_URL` (id.tsinghua.edu.cn's login form for Web Learning) and `ROAMING_ENTRY_URL` (where the ticket signs in), for apps that also sign in with a browser of their own
+
 - v9.2.3
   - A login that id.tsinghua.edu.cn answers with its second-factor page also rejects with `DEVICE_NOT_TRUSTED` when the page only loads the second-factor script (`/dist/doubleauth/`) or says 二次验证, instead of falling through to `ERROR_FETCH_FROM_ID`
 

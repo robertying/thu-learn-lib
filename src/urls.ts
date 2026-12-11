@@ -37,13 +37,15 @@ const MAX_SIZE = 200;
 /** a value in a URL's path or query (ids are hex today; this keeps a `&`, `/` or `#` from changing the URL) */
 const enc = encodeURIComponent;
 
+/** id.tsinghua.edu.cn's login form for Web Learning, which a browser signing in by hand opens too */
 export const ID_LOGIN = `${ID_PREFIX}/do/off/ui/auth/login/form/bb5df85216504820be7bba2b0ae1535b/0`;
 
 export const ID_LOGIN_CHECK = `${ID_PREFIX}/do/off/ui/auth/login/check`;
 
 /** where id.tsinghua.edu.cn's ticket signs in to Web Learning, as the website does; the same entry under `/b/` answers 403 */
-export const LEARN_AUTH_ROAM = (ticket: string) =>
-  `${LEARN_PREFIX}/f/j_spring_security_thauth_roaming_entry?ticket=${encodeURIComponent(ticket)}`;
+export const LEARN_ROAMING_ENTRY = `${LEARN_PREFIX}/f/j_spring_security_thauth_roaming_entry`;
+
+export const LEARN_AUTH_ROAM = (ticket: string) => `${LEARN_ROAMING_ENTRY}?ticket=${encodeURIComponent(ticket)}`;
 
 export const LEARN_LOGOUT = `${LEARN_PREFIX}/f/j_spring_security_logout`;
 
