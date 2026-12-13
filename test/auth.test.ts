@@ -173,6 +173,17 @@ describe('login', () => {
     });
   });
 
+  it.each([
+    [
+      'a form sent to the login check without a password field',
+      '<html><body><form id="theform" action="/do/off/ui/auth/login/check"><input id="i_code"/></form><p>请输入验证码</p></body></html>',
+    ],
+    ['a password field outside the login form', '<html><body><p>请修改密码</p><input id="i_pass"/></body></html>'],
+  ])('rejects with UNEXPECTED_ID_RESPONSE, not BAD_CREDENTIAL, for %s', async (_, page) => {
+    const server = new FakeServer().on('POST', URLS.ID_LOGIN_CHECK, () => html(page), { public: true });
+    await expect(server.helper().login(credential)).rejects.toHaveProperty('reason', FailReason.UNEXPECTED_ID_RESPONSE);
+  });
+
   describe('for a device fingerprint id.tsinghua.edu.cn does not trust', () => {
     it('rejects with DEVICE_NOT_TRUSTED when the check is redirected to the second factor', async () => {
       const url = `${URLS.ID_PREFIX}/b/doubleAuth/login/view`;

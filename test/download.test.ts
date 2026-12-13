@@ -105,9 +105,12 @@ describe('download', () => {
     expect(transport).not.toHaveBeenCalled();
   });
 
-  it('sends the cookies from cookieHeader', async () => {
+  it.each([
+    ['at once', (): string | Promise<string> => 'JSESSIONID=1'],
+    ['later', (): string | Promise<string> => Promise.resolve('JSESSIONID=1')],
+  ])('sends the cookies cookieHeader answers with %s', async (_, cookies) => {
     const server = fileServer();
-    const cookieHeader = vi.fn<(url: string) => string>(() => 'JSESSIONID=1');
+    const cookieHeader = vi.fn<(url: string) => string | Promise<string>>(cookies);
     const helper = await server.loggedInHelper({ cookieHeader });
     const { transport, requests } = transportOf(server);
     await helper.download(FILE_URL, transport);
