@@ -463,6 +463,18 @@ describe('logins never overlap', () => {
     await helper.login(credential);
     expect(server.loginCount).toBe(1);
   });
+
+  it('runs a login that waits behind one that fails', async () => {
+    const server = new FakeServer();
+    server.latency = 3;
+    const helper = server.helper();
+    const refused = helper.login({ ...credential, password: 'wrong' });
+    const next = helper.login(credential);
+    await expect(refused).rejects.toHaveProperty('reason', FailReason.BAD_CREDENTIAL);
+    await next;
+    expect(server.loginCount).toBe(1);
+    expect(server.maxConcurrentSso).toBe(1);
+  });
 });
 
 /** a response whose headers arrive at once and whose body stalls after its first bytes, as Node's fetch can give */
