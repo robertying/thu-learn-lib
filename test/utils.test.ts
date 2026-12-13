@@ -11,6 +11,7 @@ import {
   expectSuccess,
   extractJSONPResult,
   formatFileSize,
+  isSet,
   looksLikeLoginPage,
   toRequiredServerTime,
   optionalHtml,
@@ -142,12 +143,20 @@ describe('decodeUtf8Bytes', () => {
     expect(decodeUtf8Bytes('')).toBe('');
   });
 
+  it.each(['\u0080', '\u0800', '\uD7FF', '\uE000', '\u{10000}'])(
+    'reads %j, the first or last character of its kind',
+    (text) => {
+      expect(decodeUtf8Bytes(Buffer.from(text, 'utf8').toString('latin1'))).toBe(text);
+    },
+  );
+
   it.each([
     ['a stray continuation byte', [0x80]],
     ['a byte UTF-8 never uses', [0xff, 0x41]],
     ['an overlong form', [0xc0, 0x80]],
     ['an overlong three-byte form', [0xe0, 0x80, 0x80]],
     ['an encoded surrogate', [0xed, 0xa0, 0x80]],
+    ['the last encoded surrogate', [0xed, 0xbf, 0xbf]],
     ['a code point past U+10FFFF', [0xf4, 0x90, 0x80, 0x80]],
     ['a cut-off sequence', [0xe4, 0xb8]],
     ['a sequence cut by an ASCII byte', [0xe4, 0x41, 0x80]],
@@ -258,6 +267,22 @@ describe('extractJSONPResult', () => {
   });
 });
 
+describe('isSet', () => {
+  it.each([
+    [1, true],
+    ['1', true],
+    [true, true],
+    [0, false],
+    ['0', false],
+    [false, false],
+    [undefined, false],
+    [null, false],
+    ['', false],
+  ])('reads %j as %s', (flag, set) => {
+    expect(isSet(flag)).toBe(set);
+  });
+});
+
 describe('formatFileSize', () => {
   it.each([
     [0, '0B'],
@@ -266,6 +291,7 @@ describe('formatFileSize', () => {
     [1536, '1.50K'],
     [1024 * 1024 - 1, '1024.00K'],
     [1024 * 1024, '1.00M'],
+    [1024 * 1024 * 1024, '1.00G'],
     [5 * 1024 * 1024 * 1024, '5.00G'],
   ])('formats %d bytes as %s', (size, text) => {
     expect(formatFileSize(size)).toBe(text);
