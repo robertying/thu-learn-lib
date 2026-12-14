@@ -7,3 +7,4 @@ lib
 test/live/.once.json
 coverage
 .vscode
+.claude/worktrees/
