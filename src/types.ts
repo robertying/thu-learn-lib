@@ -76,8 +76,8 @@ export const FailReason = {
   /**
    * id.tsinghua.edu.cn took the login and answered with a page that is not the ticket, the login form (`BAD_CREDENTIAL`)
    * or the second factor (`DEVICE_NOT_TRUSTED`), e.g. a locked account, maintenance, or a page this library doesn't
-   * know yet; the start of its text is in `extra`. What the server made of the password is unknown, so sending it
-   * again and again is not safe.
+   * know yet. `extra` has its `status`, `contentType`, `length` (in characters) and the start of its `text`. What the
+   * server made of the password is unknown, so sending it again and again is not safe.
    */
   UNEXPECTED_ID_RESPONSE: 'unrecognized answer from id.tsinghua.edu.cn',
   BAD_CREDENTIAL: 'bad credential',
