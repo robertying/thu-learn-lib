@@ -3,6 +3,7 @@
 - v9.3.1
   - A `login`, `ensureSession` or request that waited for a login already in progress logs in once more when that login got no answer (`REQUEST_TIMEOUT`, `NETWORK_ERROR`), instead of failing with it. A login that was suspended with the app no longer fails the one made when the app is opened again
   - `UNEXPECTED_ID_RESPONSE` carries the page's HTTP status, content type, length and the start of its text in `extra.status`, `extra.contentType`, `extra.length` and `extra.text`, instead of only the text as a string, so a page the library doesn't know can be told from a broken one without its text
+  - A login whose ticket Web Learning turns down with HTTP 401 gets another ticket once before it rejects with `ERROR_ROAMING`. The ticket may have expired, such as when the app was suspended between getting and using it
 
 - v9.3.0
   - `login` signs in to Web Learning at the address id.tsinghua.edu.cn's answer links to, as a browser does, when that address is on `https://learn.tsinghua.edu.cn`; a link to anywhere else still only gives its ticket to the known roaming entry. A roaming entry that moves on Web Learning no longer needs a new release

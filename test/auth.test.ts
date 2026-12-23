@@ -269,7 +269,24 @@ describe('login', () => {
     await expect(helper.login(credential)).rejects.toHaveProperty('reason', FailReason.NETWORK_ERROR);
   });
 
-  it('rejects with ERROR_ROAMING when Web Learning turns the ticket down', async () => {
+  it('gets another ticket when Web Learning turns the first one down', async () => {
+    const server = new FakeServer();
+    let refused = 0;
+    const helper = server.helper({
+      fetch: (input, init) => {
+        if (typeof input === 'string' && input.startsWith(URLS.LEARN_AUTH_ROAM('').split('?')[0]) && refused === 0) {
+          refused += 1;
+          return Promise.resolve(new Response('', { status: 401 }));
+        }
+        return server.fetch(input, init);
+      },
+    });
+    await helper.login(credential);
+    expect(server.count(URLS.ID_LOGIN_CHECK)).toBe(2);
+    expect(helper.getCSRFToken()).toBe('csrf-1');
+  });
+
+  it('rejects with ERROR_ROAMING when Web Learning turns two tickets down', async () => {
     const server = new FakeServer().on('GET', URLS.LEARN_AUTH_ROAM(''), () => new Response('', { status: 401 }), {
       public: true,
     });
@@ -278,6 +295,7 @@ describe('login', () => {
       reason: FailReason.ERROR_ROAMING,
       extra: { status: 401 },
     });
+    expect(server.count(URLS.ID_LOGIN_CHECK)).toBe(2);
     expect(helper.getCSRFToken()).toBe('');
   });
 
