@@ -164,6 +164,33 @@ describe('expired session', () => {
     expect(server.loginCount).toBe(1);
   });
 
+  it('logs in again once for everyone who waited for a login that got no answer', async () => {
+    let fail!: (err: unknown) => void;
+    const login = vi
+      .fn<() => Promise<void>>()
+      .mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)))
+      .mockResolvedValue();
+    const session = new Session({}, login);
+
+    const first = session.autoRelogin();
+    const waiting = Promise.all([session.relogin(), session.autoRelogin()]);
+    await vi.waitFor(() => expect(login).toHaveBeenCalledOnce());
+    fail({ reason: FailReason.REQUEST_TIMEOUT });
+
+    await expect(first).rejects.toHaveProperty('reason', FailReason.REQUEST_TIMEOUT);
+    await waiting;
+    expect(login).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not log in again for those who waited for a login that was refused', async () => {
+    const login = vi.fn<() => Promise<void>>().mockRejectedValue({ reason: FailReason.BAD_CREDENTIAL });
+    const session = new Session({}, login);
+
+    const results = await Promise.allSettled([session.autoRelogin(), session.relogin()]);
+    expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected']);
+    expect(login).toHaveBeenCalledOnce();
+  });
+
   it('rejects every waiting request when the shared login fails', async () => {
     const server = withSemesterList(new FakeServer());
     let calls = 0;

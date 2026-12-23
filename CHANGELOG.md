@@ -1,5 +1,8 @@
 # Changelog
 
+- v9.3.1
+  - A `login`, `ensureSession` or request that waited for a login already in progress logs in once more when that login got no answer (`REQUEST_TIMEOUT`, `NETWORK_ERROR`), instead of failing with it. A login that was suspended with the app no longer fails the one made when the app is opened again
+
 - v9.3.0
   - `login` signs in to Web Learning at the address id.tsinghua.edu.cn's answer links to, as a browser does, when that address is on `https://learn.tsinghua.edu.cn`; a link to anywhere else still only gives its ticket to the known roaming entry. A roaming entry that moves on Web Learning no longer needs a new release
   - A login that id.tsinghua.edu.cn answers with a page that is not the ticket, the login form, or the second factor (a locked account, maintenance, a page added since) rejects with the new `UNEXPECTED_ID_RESPONSE` instead of `ERROR_FETCH_FROM_ID`, which now only means the server didn't serve the login (an error status, or a login form without its key). Callers that retry `ERROR_FETCH_FROM_ID` should decide how often to send the password again after `UNEXPECTED_ID_RESPONSE`

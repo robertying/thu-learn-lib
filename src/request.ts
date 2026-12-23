@@ -378,9 +378,22 @@ export class Session {
   /**
    * `relogin` for a login nobody asked for (an expired session, no CSRF token yet, the registrar wanting a new
    * id.tsinghua.edu.cn session), unless the last provider login was refused (`BAD_CREDENTIAL`, `DEVICE_NOT_TRUSTED`): then
-   * reject with that again
+   * reject with that again. When the login it waited for got no answer, it logs in once more: that one may have
+   * started long before, such as when the system suspended the app while it ran, so its failure says nothing about the
+   * connection now.
    */
-  autoRelogin(): Promise<void> {
+  async autoRelogin(): Promise<void> {
+    const joined = this.#pendingLogin;
+    try {
+      await this.#joinLogin();
+    } catch (err) {
+      if (!joined || !isConnectionError(err)) throw err;
+      await this.#joinLogin();
+    }
+  }
+
+  /** the login in progress, or a new one with the `CredentialProvider` unless its last one was refused */
+  #joinLogin(): Promise<void> {
     return this.#refusedLogin
       ? Promise.reject(this.#refusedLogin)
       : (this.#pendingLogin ?? this.runLogin(this.#providerLogin));
