@@ -30,7 +30,7 @@ export async function getRoamingUrl(s: Session, credential: CompleteCredential):
   }
 
   let page: string;
-  let pageUrl: string;
+  let checkResponse: Response;
   try {
     const loginForm = await s.rawFetch(URLS.ID_LOGIN);
     const body = $(await bodyText(loginForm));
@@ -44,7 +44,7 @@ export async function getRoamingUrl(s: Session, credential: CompleteCredential):
     formData.append('fingerGenPrint', fingerGenPrint);
     formData.append('fingerGenPrint3', fingerGenPrint3);
     formData.append('i_captcha', '');
-    const checkResponse = await s.rawFetch(URLS.ID_LOGIN_CHECK, {
+    checkResponse = await s.rawFetch(URLS.ID_LOGIN_CHECK, {
       method: 'POST',
       body: formData,
     });
@@ -54,7 +54,6 @@ export async function getRoamingUrl(s: Session, credential: CompleteCredential):
       throw { code: checkResponse.status, text: checkResponse.statusText };
     }
     page = await bodyText(checkResponse);
-    pageUrl = checkResponse.url;
   } catch (err) {
     // no answer at all: the device is offline or id.tsinghua.edu.cn is unreachable, not a refused login
     if (isConnectionError(err)) throw err;
@@ -63,6 +62,7 @@ export async function getRoamingUrl(s: Session, credential: CompleteCredential):
 
   // id.tsinghua.edu.cn answers with a page whose only link is the roaming URL (with the ticket), or with the login form
   // again (with its links to the password reset, guides, phone and mail) for a wrong password
+  const pageUrl = checkResponse.url;
   const body = $(page);
   const roaming = roamingUrlOf(body('a[href*="ticket="]').attr('href'));
   if (roaming) return roaming;
@@ -74,10 +74,12 @@ export async function getRoamingUrl(s: Session, credential: CompleteCredential):
   }
   // something else, e.g. a locked account, maintenance or a page added since: not a wrong password, and not a server
   // that failed to answer
-  throw apiError(
-    FailReason.UNEXPECTED_ID_RESPONSE,
-    textOf(body('body').clone().find('script, style').remove().end()).slice(0, 200),
-  );
+  throw apiError(FailReason.UNEXPECTED_ID_RESPONSE, {
+    status: checkResponse.status,
+    contentType: checkResponse.headers.get('Content-Type') ?? undefined,
+    length: page.length,
+    text: textOf(body('body').clone().find('script, style').remove().end()).slice(0, 200),
+  });
 }
 
 /** a link or script of id.tsinghua.edu.cn's second-factor pages */

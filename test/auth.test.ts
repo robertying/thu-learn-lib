@@ -169,7 +169,7 @@ describe('login', () => {
     const server = new FakeServer().on('POST', URLS.ID_LOGIN_CHECK, () => html(page), { public: true });
     await expect(server.helper().login(credential)).rejects.toEqual({
       reason: FailReason.UNEXPECTED_ID_RESPONSE,
-      extra: '账号已锁定help',
+      extra: { status: 200, contentType: 'text/html', length: page.length, text: '账号已锁定help' },
     });
   });
 
