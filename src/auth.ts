@@ -122,11 +122,19 @@ export async function loginWithProvider(s: Session): Promise<void> {
   return login(s, credential);
 }
 
+/** trade a ticket from id.tsinghua.edu.cn for a Web Learning session; only the answer's status matters */
+async function signIn(s: Session, credential: CompleteCredential): Promise<Response> {
+  const res = await s.rawFetch(await getRoamingUrl(s, credential));
+  discard(res);
+  return res;
+}
+
 /** log in through id.tsinghua.edu.cn, then read the CSRF token and the website language from the homepage */
 export async function login(s: Session, credential: CompleteCredential): Promise<void> {
-  const loginResponse = await s.rawFetch(await getRoamingUrl(s, credential));
-  // only the status matters
-  discard(loginResponse);
+  let loginResponse = await signIn(s, credential);
+  // the ticket may have expired, such as when the system suspended the app between the two requests;
+  // id.tsinghua.edu.cn has just taken the credentials, so asking it for another one is safe
+  if (loginResponse.status === 401) loginResponse = await signIn(s, credential);
   if (!loginResponse.ok) {
     throw apiError(FailReason.ERROR_ROAMING, { status: loginResponse.status });
   }
