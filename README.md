@@ -18,6 +18,8 @@ The library is ESM-only and sends requests with the global `fetch`, or the one y
 
 Browsers block these cross-origin requests (CORS), so run the library in Node.js or React Native.
 
+Logging in needs the global `crypto.getRandomValues` to encrypt the password. Node has it; in React Native, set it up before the first login, such as from [expo-crypto](https://docs.expo.dev/versions/latest/sdk/crypto/) or [react-native-get-random-values](https://github.com/LinusU/react-native-get-random-values).
+
 ## Installation
 
 ```bash

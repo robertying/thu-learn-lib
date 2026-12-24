@@ -1,5 +1,8 @@
 # Changelog
 
+- v9.3.2
+  - The login password is encrypted with [@noble/curves](https://github.com/paulmillr/noble-curves) instead of sm-crypto, which is no longer maintained. What id.tsinghua.edu.cn receives is unchanged. It needs the global `crypto.getRandomValues`, which Node has and React Native needs a polyfill for: without it `login` rejects with `ERROR_FETCH_FROM_ID`, where sm-crypto silently fell back to `Math.random`
+
 - v9.3.1
   - A `login`, `ensureSession` or request that waited for a login already in progress logs in once more when that login got no answer (`REQUEST_TIMEOUT`, `NETWORK_ERROR`), instead of failing with it. A login that was suspended with the app no longer fails the one made when the app is opened again
   - `UNEXPECTED_ID_RESPONSE` carries the page's HTTP status, content type, length and the start of its text in `extra.status`, `extra.contentType`, `extra.length` and `extra.text`, instead of only the text as a string, so a page the library doesn't know can be told from a broken one without its text
