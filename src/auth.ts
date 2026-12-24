@@ -1,9 +1,8 @@
 // Login to Web Learning through id.tsinghua.edu.cn (SSO) and logout.
 
-import { sm2 } from 'sm-crypto';
-
 import type { Session } from './request.ts';
 import { bodyText, discard, isConnectionError } from './request.ts';
+import { encryptSm2 } from './sm2.ts';
 import type { Credential } from './types.ts';
 import { CourseType, FailReason, Language } from './types.ts';
 import * as URLS from './urls.ts';
@@ -38,7 +37,7 @@ export async function getRoamingUrl(s: Session, credential: CompleteCredential):
 
     const formData = new FormData();
     formData.append('i_user', username);
-    formData.append('i_pass', '04' + sm2.doEncrypt(password, sm2publicKey));
+    formData.append('i_pass', encryptSm2(password, sm2publicKey));
     formData.append('singleLogin', 'on');
     formData.append('fingerPrint', fingerPrint);
     formData.append('fingerGenPrint', fingerGenPrint);

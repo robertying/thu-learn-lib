@@ -1,9 +1,8 @@
-import { sm2 } from 'sm-crypto';
-
 import type { Fetch, HelperConfig } from '../../src/index.ts';
 import { CourseType, Learn2018Helper } from '../../src/index.ts';
 import * as URLS from '../../src/urls.ts';
 import { urlOf } from '../../src/utils.ts';
+import { decryptSm2, generateSm2Keys } from './sm2.ts';
 
 /**
  * What id.tsinghua.edu.cn answers for a wrong password (shortened): the login form again with the message, and links
@@ -68,7 +67,7 @@ const stripQuery = (url: URL) => url.origin + url.pathname;
 export class FakeServer {
   readonly requests: Request[] = [];
   readonly #routes = new Map<string, Handler>();
-  readonly #keys = sm2.generateKeyPairHex();
+  readonly #keys = generateSm2Keys();
   #loggedIn = false;
   #loginCount = 0;
   lang: 'zh' | 'en' = 'zh';
@@ -112,7 +111,7 @@ export class FakeServer {
       (req) => {
         const user = field(req, 'i_user');
         const pass = field(req, 'i_pass');
-        const decrypted = pass.startsWith('04') ? sm2.doDecrypt(pass.slice(2), this.#keys.privateKey) : '';
+        const decrypted = decryptSm2(pass, this.#keys.privateKey);
         if (user !== USERNAME || decrypted !== PASSWORD) {
           this.#ssoInProgress -= 1;
           return html(WRONG_PASSWORD_PAGE);
