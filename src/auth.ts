@@ -1,12 +1,13 @@
 // Login to Web Learning through id.tsinghua.edu.cn (SSO) and logout.
 
+import { parseHtml, select, textOf, visibleTextOf } from './html.ts';
 import type { Session } from './request.ts';
 import { bodyText, discard, isConnectionError } from './request.ts';
 import { encryptSm2 } from './sm2.ts';
 import type { Credential } from './types.ts';
 import { CourseType, FailReason, Language } from './types.ts';
 import * as URLS from './urls.ts';
-import { $, apiError, withoutQuery } from './utils.ts';
+import { apiError, withoutQuery } from './utils.ts';
 
 /** a `Credential` with everything an SSO login needs */
 export type CompleteCredential = Credential & { username: string; password: string; fingerPrint: string };
@@ -32,8 +33,7 @@ export async function getRoamingUrl(s: Session, credential: CompleteCredential):
   let checkResponse: Response;
   try {
     const loginForm = await s.rawFetch(URLS.ID_LOGIN);
-    const body = $(await bodyText(loginForm));
-    const sm2publicKey = body('#sm2publicKey').text().trim();
+    const sm2publicKey = textOf(select(parseHtml(await bodyText(loginForm)), '#sm2publicKey'));
 
     const formData = new FormData();
     formData.append('i_user', username);
@@ -62,13 +62,13 @@ export async function getRoamingUrl(s: Session, credential: CompleteCredential):
   // id.tsinghua.edu.cn answers with a page whose only link is the roaming URL (with the ticket), or with the login form
   // again (with its links to the password reset, guides, phone and mail) for a wrong password
   const pageUrl = checkResponse.url;
-  const body = $(page);
-  const roaming = roamingUrlOf(body('a[href*="ticket="]').attr('href'));
+  const body = parseHtml(page);
+  const roaming = roamingUrlOf(select(body, 'a[href*="ticket="]')[0]?.attribs.href);
   if (roaming) return roaming;
-  if (body('#theform, form[action*="/auth/login/check"]').length > 0 && body('#i_pass').length > 0) {
-    throw apiError(FailReason.BAD_CREDENTIAL, textOf(body('#msg_note, .alert-danger')) || undefined);
+  if (select(body, '#theform, form[action*="/auth/login/check"]').length > 0 && select(body, '#i_pass').length > 0) {
+    throw apiError(FailReason.BAD_CREDENTIAL, oneLine(textOf(select(body, '#msg_note, .alert-danger'))) || undefined);
   }
-  if (asksSecondFactor(pageUrl, page, textOf(body.root()))) {
+  if (asksSecondFactor(pageUrl, page, oneLine(textOf(body)))) {
     throw apiError(FailReason.DEVICE_NOT_TRUSTED, withoutQuery(pageUrl) || undefined);
   }
   // something else, e.g. a locked account, maintenance or a page added since: not a wrong password, and not a server
@@ -77,7 +77,7 @@ export async function getRoamingUrl(s: Session, credential: CompleteCredential):
     status: checkResponse.status,
     contentType: checkResponse.headers.get('Content-Type') ?? undefined,
     length: page.length,
-    text: textOf(body('body').clone().find('script, style').remove().end()).slice(0, 200),
+    text: oneLine(visibleTextOf(select(body, 'body'))).slice(0, 200),
   });
 }
 
@@ -94,7 +94,7 @@ const asksSecondFactor = (url: string, page: string, text: string) =>
   SECOND_FACTOR_PATH.test(page) ||
   /二次认证|二次验证|双因素认证|two-factor/i.test(text);
 
-const textOf = (el: { text(): string }) => el.text().replace(/\s+/g, ' ').trim();
+const oneLine = (text: string) => text.replace(/\s+/g, ' ');
 
 /**
  * Where the link with the ticket sends the browser, when that is on Web Learning: the server's own address still

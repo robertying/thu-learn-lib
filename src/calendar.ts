@@ -1,11 +1,12 @@
 // Course calendar from the registrar (zhjw.cic.tsinghua.edu.cn).
 
+import { parseHtml, select } from './html.ts';
 import type { Session } from './request.ts';
 import { bodyText, discard } from './request.ts';
 import type { ApiError, CalendarEvent, CalendarOptions, CalendarRange, CalendarResult, ServerTime } from './types.ts';
 import { FailReason } from './types.ts';
 import * as URLS from './urls.ts';
-import { $, JSONP_EXTRACTOR_NAME, apiError, extractJSONPResult, toText, withoutQuery } from './utils.ts';
+import { JSONP_EXTRACTOR_NAME, apiError, extractJSONPResult, toText, withoutQuery } from './utils.ts';
 
 /**
  * The registrar often fails for ranges longer than about a month, so longer ranges are fetched in windows of this many
@@ -87,9 +88,9 @@ async function authenticateRegistrar(s: Session, ticket: string): Promise<void> 
   let res = await s.rawFetch(URLS.REGISTRAR_AUTH(ticket));
   let page = await readText(res);
 
-  const form = $(page)('form#logined');
-  if (form.length > 0) {
-    const action = new URL(form.attr('action') ?? '', res.url || URLS.ID_PREFIX).href;
+  const [form] = select(parseHtml(page), 'form#logined');
+  if (form) {
+    const action = new URL(form.attribs.action ?? '', res.url || URLS.ID_PREFIX).href;
     // The form carries the login's device fingerprints: only id.tsinghua.edu.cn over https gets them. Not an
     // id.tsinghua.edu.cn refusal (no `step`), so it isn't retried after a new login, which would find the same form.
     if (new URL(action).origin !== URLS.ID_PREFIX) {
@@ -97,13 +98,13 @@ async function authenticateRegistrar(s: Session, ticket: string): Promise<void> 
     }
     const fingerprints = s.fingerprints ?? (await s.provider?.());
     const data = new FormData();
-    form.find('input[name]').each((_, input) => {
-      const name = input.attribs.name;
+    for (const input of select(form, 'input[name]')) {
+      const { name, value } = input.attribs;
       const known = isFingerprintField(name) ? fingerprints?.[name] : undefined;
-      data.append(name, known ?? input.attribs.value ?? '');
-    });
+      data.append(name, known ?? value ?? '');
+    }
     const check = await s.rawFetch(action, { method: 'POST', body: data });
-    const link = check.ok ? $(await readText(check))('a').attr('href') : undefined;
+    const link = check.ok ? select(parseHtml(await readText(check)), 'a')[0]?.attribs.href : undefined;
     if (!link) {
       discard(check);
       throw apiError(FailReason.ERROR_REGISTRAR_AUTH, { step: ID_STEP, code: check.status });

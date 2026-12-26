@@ -1,6 +1,7 @@
 // Course notifications (课程公告).
 
 import { attachmentOf } from './attachments.ts';
+import { parseHtml, select, textOf } from './html.ts';
 import type { Session } from './request.ts';
 import type {
   CourseNotification,
@@ -12,7 +13,6 @@ import type {
 import { ContentType, CourseType, FailReason } from './types.ts';
 import * as URLS from './urls.ts';
 import {
-  $,
   YES,
   decodeBase64,
   decodeHTML,
@@ -104,15 +104,16 @@ export async function getNotificationAttachment(
   { courseType = CourseType.STUDENT }: CourseTypeOptions = {},
 ): Promise<RemoteFile | undefined> {
   if (!notification.attachmentName) return undefined;
-  const result = $(await s.fetchTextWithToken(notification.url));
-  const path = (courseType === CourseType.STUDENT ? result('.ml-10') : result('#wjid')).attr('href');
+  const page = parseHtml(await s.fetchTextWithToken(notification.url));
+  const [link] = select(page, courseType === CourseType.STUDENT ? '.ml-10' : '#wjid');
+  const path = link?.attribs.href;
   // the page has no attachment link (removed since the list was fetched, or the page changed)
   if (!path) return undefined;
   return attachmentOf(s, {
     href: path,
     idParam: 'wjid',
     name: notification.attachmentName,
-    size: result('div#attachment > div.fl > span[class^="color"]').first().text().trim(),
+    size: textOf(select(page, 'div#attachment > div.fl > span[class^="color"]').slice(0, 1)),
     type: ContentType.NOTIFICATION,
     courseType,
   });
