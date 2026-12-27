@@ -59,6 +59,52 @@ describe('innerHtmlOf', () => {
     );
   });
 
+  it.each([
+    [
+      "an editor's styles, quotes, and images",
+      '<p style="font-family: &quot;Microsoft YaHei&quot;;"><strong>作业</strong>&ldquo;一&rdquo;&hellip;</p><p><img src="/b/x?id=1&amp;w=2" alt="a.png"/></p>',
+      '<p style="font-family: &quot;Microsoft YaHei&quot;;"><strong>作业</strong>“一”…</p><p><img src="/b/x?id=1&amp;w=2" alt="a.png"></p>',
+    ],
+    [
+      'text pasted from Word',
+      '<p class=MsoNormal><!--[if gte mso 9]><xml><w:View>Normal</w:View></xml><![endif]--><span lang="EN-US">1.<span style="mso-spacerun:yes">&nbsp; </span></span>习题<o:p></o:p></p>',
+      '<p class="MsoNormal"><!--[if gte mso 9]><xml><w:View>Normal</w:View></xml><![endif]--><span lang="EN-US">1.<span style="mso-spacerun:yes">&nbsp; </span></span>习题<o:p></o:p></p>',
+    ],
+    [
+      'a table without closing tags',
+      '<table border="1" cellspacing=0><tr><td width=50%>1<td>2<tr><td colspan=2>3</table>',
+      '<table border="1" cellspacing="0"><tr><td width="50%">1</td><td>2</td></tr><tr><td colspan="2">3</td></tr></table>',
+    ],
+    [
+      'nested lists without closing tags',
+      '<ol><li>a<li>b<ul><li>c</ul></ol>',
+      '<ol><li>a</li><li>b<ul><li>c</li></ul></li></ol>',
+    ],
+    [
+      'code',
+      '<pre><code>if (a &lt; b &amp;&amp; c) {\n\t#include &lt;stdio.h&gt;\n}</code></pre>',
+      '<pre><code>if (a &lt; b &amp;&amp; c) {\n\t#include &lt;stdio.h&gt;\n}</code></pre>',
+    ],
+    ['unescaped comparisons', '当 x < 3 时，y > 5 & z', '当 x &lt; 3 时，y &gt; 5 &amp; z'],
+    [
+      'a link with a query',
+      '<a href="https://a.example/?q=1&b=2&amp;copy=3" target="_blank">链接</a>',
+      '<a href="https://a.example/?q=1&amp;b=2&amp;copy=3" target="_blank">链接</a>',
+    ],
+    ['stray closing tags', '</span>x</p>y</br>', 'x<p></p>y<br>'],
+    [
+      'a script and a style',
+      '<script>var a = "<b>" && 1;</script><style>p > a { color: red }</style>',
+      '<script>var a = "<b>" && 1;</script><style>p > a { color: red }</style>',
+    ],
+  ])('reads %s', (_, html, expected) => {
+    expect(inner(html)).toBe(expected);
+  });
+
+  it('escapes the text of a textarea once', () => {
+    expect(inner('<textarea>a &lt; b</textarea>')).toBe('<textarea>a &lt; b</textarea>');
+  });
+
   it('returns undefined when missing or blank', () => {
     expect(innerHtmlOf(undefined)).toBeUndefined();
     expect(inner(' \n ')).toBeUndefined();
