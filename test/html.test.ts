@@ -47,7 +47,7 @@ describe('innerHtmlOf', () => {
     );
   });
 
-  it('does not nest what follows a void tag inside it', () => {
+  it('keeps void tags empty, with what follows them beside them', () => {
     expect(inner('a<br>b<br/>c<img src="/a.png"><input disabled>d')).toBe(
       'a<br>b<br>c<img src="/a.png"><input disabled>d',
     );
@@ -97,12 +97,9 @@ describe('innerHtmlOf', () => {
       '<script>var a = "<b>" && 1;</script><style>p > a { color: red }</style>',
       '<script>var a = "<b>" && 1;</script><style>p > a { color: red }</style>',
     ],
+    ['the text of a textarea', '<textarea>a &lt; b</textarea>', '<textarea>a &lt; b</textarea>'],
   ])('reads %s', (_, html, expected) => {
     expect(inner(html)).toBe(expected);
-  });
-
-  it('escapes the text of a textarea once', () => {
-    expect(inner('<textarea>a &lt; b</textarea>')).toBe('<textarea>a &lt; b</textarea>');
   });
 
   it('returns undefined when missing or blank', () => {
