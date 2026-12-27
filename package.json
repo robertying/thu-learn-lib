@@ -53,7 +53,7 @@
     "domhandler": "^6.0.1",
     "domutils": "^4.1.2",
     "entities": "^9.0.0",
-    "fetch-cookie": "^3.2.0",
+    "fetch-cookie": "^3.2.1",
     "htmlparser2": "^12.0.0",
     "tough-cookie": "^6.1.1"
   },

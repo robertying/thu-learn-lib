@@ -1,5 +1,8 @@
 # Changelog
 
+- v9.3.4
+  - Requires fetch-cookie 3.2.1 or newer (Node only). A `Cookie` or `Authorization` header is no longer passed on when a redirect leads to another origin; the cookies in the jar are still sent to the sites they belong to
+
 - v9.3.3
   - HTML pages are read with htmlparser2, domutils, and css-select directly instead of through cheerio, whose latest release depends on versions of them, and of parse5, with known security advisories. What the methods return for a page is the same, except that the homework HTML read from one (`description`, `answerContent`, `submittedContent`) writes `<` and `>` in attribute values as `&lt;` and `&gt;`, and reads invalid markup, such as a link inside a link, as browsers do. Text in a `<textarea>` is no longer escaped twice. The new versions ship only as ES modules, so a test runner that transforms packages by name (Jest) has to transform them and what they depend on too
 
