@@ -1,6 +1,9 @@
 // Homework (课程作业), excellent homework and homework submission.
 
+import type { Element } from 'domhandler';
+
 import { attachmentOf } from './attachments.ts';
+import { innerHtmlOf, parseHtml, select, textOf } from './html.ts';
 import type { Session } from './request.ts';
 import type {
   ExcellentHomework,
@@ -19,7 +22,6 @@ import { ContentType, CourseType, FailReason } from './types.ts';
 import * as URLS from './urls.ts';
 import { GRADE_LEVEL_MAP } from './codes.ts';
 import {
-  $,
   YES,
   decodeBase64,
   decodeHTML,
@@ -28,12 +30,10 @@ import {
   isSelected,
   itemDetail,
   toRequiredServerTime,
-  optionalHtml,
   optionalText,
   toNumber,
   toServerTime,
 } from './utils.ts';
-import type { Selection } from './utils.ts';
 
 /** the student homework lists, by submission status */
 export const HOMEWORK_LIST_SOURCES: readonly { url: string; status: HomeworkStatus }[] = [
@@ -193,15 +193,15 @@ async function getExcellentHomeworkListByHomework(
 }
 
 async function parseHomeworkAtUrl(s: Session, url: string): Promise<HomeworkDetail> {
-  const page = $(await s.fetchTextWithToken(url));
-  const contents = page('div.list.calendar.clearfix > div.fl.right > div.c55');
-  const files = page('div.list.fujian.clearfix');
-  const file = (i: number) => parseHomeworkFile(s, files.eq(i));
+  const page = parseHtml(await s.fetchTextWithToken(url));
+  const contents = select(page, 'div.list.calendar.clearfix > div.fl.right > div.c55');
+  const files = select(page, 'div.list.fujian.clearfix');
+  const file = (i: number) => parseHomeworkFile(s, files[i]);
 
   return {
-    description: optionalHtml(contents.eq(0).html()),
-    answerContent: optionalHtml(contents.eq(1).html()),
-    submittedContent: optionalHtml(page('div.boxbox').eq(1).find('div.right').eq(2).html()),
+    description: innerHtmlOf(contents[0]),
+    answerContent: innerHtmlOf(contents[1]),
+    submittedContent: innerHtmlOf(select(select(page, 'div.boxbox')[1], 'div.right')[2]),
     attachment: file(0),
     answerAttachment: file(1),
     submittedAttachment: file(2),
@@ -237,16 +237,15 @@ async function getHomeworkDescription(s: Session, baseId: string): Promise<Homew
 }
 
 /** the attachment in one `div.list.fujian` block; `undefined` if the block is missing or has no link */
-function parseHomeworkFile(s: Session, block: Selection): RemoteFile | undefined {
-  const title = block.find('.ftitle').children('a').first();
-  const link = title.length > 0 ? title : block.find('.fl').children('a').first();
-  const href = link.attr('href');
+function parseHomeworkFile(s: Session, block: Element | undefined): RemoteFile | undefined {
+  const link = select(block, '.ftitle > a')[0] ?? select(block, '.fl > a')[0];
+  const href = link?.attribs.href;
   if (!href) return undefined;
   return attachmentOf(s, {
     href,
     idParam: 'fileId',
-    name: link.text().trim(),
-    size: block.find('.fl > span[class^="color"]').first().text().trim(),
+    name: textOf(link),
+    size: textOf(select(block, '.fl > span[class^="color"]').slice(0, 1)),
     type: ContentType.HOMEWORK,
     courseType: CourseType.STUDENT,
   });

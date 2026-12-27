@@ -1,5 +1,8 @@
 # Changelog
 
+- v9.3.3
+  - HTML pages are read with htmlparser2, domutils, and css-select directly instead of through cheerio, whose latest release depends on versions of them, and of parse5, with known security advisories. What the methods return for a page is the same, except that the homework HTML read from one (`description`, `answerContent`, `submittedContent`) writes `<` and `>` in attribute values as `&lt;` and `&gt;`, and reads invalid markup, such as a link inside a link, as browsers do. Text in a `<textarea>` is no longer escaped twice. The new versions ship only as ES modules, so a test runner that transforms packages by name (Jest) has to transform them and what they depend on too
+
 - v9.3.2
   - The login password is encrypted with [@noble/curves](https://github.com/paulmillr/noble-curves) instead of sm-crypto, which is no longer maintained. What id.tsinghua.edu.cn receives is unchanged. It needs the global `crypto.getRandomValues`, which Node has and React Native needs a polyfill for: without it `login` rejects with `ERROR_FETCH_FROM_ID`, where sm-crypto silently fell back to `Math.random`
 

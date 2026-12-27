@@ -1,19 +1,7 @@
-// cheerio's main entry also exports its fetch/stream loaders, which import undici and node:stream and break React Native
-// bundlers. `cheerio/slim` parses with htmlparser2 only.
-import * as cheerio from 'cheerio/slim';
 import { decodeHTML as _decodeHTML } from 'entities';
 
 import type { ApiError, DetailFailure, DetailSelector, Fetch } from './types.ts';
 import { FailReason } from './types.ts';
-
-/**
- * htmlparser2 in HTML mode, so void tags (`<br>`, `<input>`) don't swallow what follows them, and `.html()` writes
- * characters as they are (only `&`, `<`, `>`, quotes and `&nbsp;` as entities) instead of `&#x4e2d;`. XML mode would
- * nest everything after a `<br>` inside it and close it with `</br>`, which browsers read as a second line break.
- */
-const CHEERIO_CONFIG: cheerio.CheerioOptions = {
-  xml: { xmlMode: false, decodeEntities: true, encodeEntities: 'utf8' },
-};
 
 /**
  * The error every API rejects with: a plain `{ reason, extra }` object (not an `Error`), so callers can compare
@@ -51,12 +39,6 @@ export const itemDetail = <D>(detail: Promise<D>): Promise<D | Required<DetailFa
 export function expectSuccess(json: any, reason: FailReason): void {
   if (json?.result !== 'success') throw apiError(reason, json);
 }
-
-/** elements selected on a loaded page */
-export type Selection = ReturnType<cheerio.CheerioAPI>;
-
-/** load an HTML page or fragment for querying */
-export const $ = (html: Parameters<typeof cheerio.load>[0]): cheerio.CheerioAPI => cheerio.load(html, CHEERIO_CONFIG);
 
 /** what the server writes for "yes" in its flags (and 否 for "no") */
 export const YES = '是';
@@ -128,19 +110,13 @@ export const toRequiredServerTime = (value: unknown): string => toServerTime(val
 
 /**
  * A string field of a JSON answer, entity-decoded (the server escapes them: `&amp;`, and for HTML fields such as a
- * homework description, `&lt;p&gt;`); `undefined` when missing or blank. Not for `.html()` of a parsed page, which
- * is markup already (`optionalHtml`).
+ * homework description, `&lt;p&gt;`); `undefined` when missing or blank. Not for the markup of a parsed
+ * page (`innerHtmlOf`), which must not be decoded again.
  */
 export function optionalText(text: string | undefined | null): string | undefined {
   const trimmed = text?.trim();
   return trimmed ? decodeHTML(trimmed) : undefined;
 }
-
-/**
- * The markup of a parsed page's element (`.html()`), trimmed; `undefined` when missing or blank. Not decoded again:
- * that would turn text the page escaped, such as `&lt;div&gt;`, into markup.
- */
-export const optionalHtml = (html: string | undefined | null): string | undefined => html?.trim() || undefined;
 
 export const JSONP_EXTRACTOR_NAME = 'thu_learn_lib_jsonp_extractor';
 

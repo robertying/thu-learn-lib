@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { FailReason } from '../src/index.ts';
 import {
-  $,
   JSONP_EXTRACTOR_NAME,
   apiError,
   decodeBase64,
@@ -14,7 +13,6 @@ import {
   isSet,
   looksLikeLoginPage,
   toRequiredServerTime,
-  optionalHtml,
   optionalText,
   toServerTime,
   urlOf,
@@ -209,27 +207,6 @@ describe('optionalText', () => {
     expect(optionalText(null)).toBeUndefined();
     expect(optionalText('')).toBeUndefined();
     expect(optionalText(' \n\t ')).toBeUndefined();
-  });
-});
-
-describe('optionalHtml', () => {
-  it('trims markup without decoding it again', () => {
-    expect(optionalHtml('  <p>use &lt;div&gt; &amp; more</p>\n')).toBe('<p>use &lt;div&gt; &amp; more</p>');
-  });
-
-  it('gives undefined for missing or blank markup', () => {
-    expect(optionalHtml(undefined)).toBeUndefined();
-    expect(optionalHtml(null)).toBeUndefined();
-    expect(optionalHtml(' \n ')).toBeUndefined();
-  });
-});
-
-describe('$', () => {
-  it('parses HTML, so void tags stay empty and .html() keeps characters as they are', () => {
-    const page = $('<div id="d"><p>a&nbsp;&lt;b&gt; 中文</p><br><input name="x"><span id="s">after</span></div>');
-    expect(page('#s').parent().attr('id')).toBe('d');
-    expect(page('#d').html()).toBe('<p>a&nbsp;&lt;b&gt; 中文</p><br><input name="x"><span id="s">after</span>');
-    expect(page('p').text()).toBe('a\u00a0<b> 中文');
   });
 });
 
