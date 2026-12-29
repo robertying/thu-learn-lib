@@ -147,13 +147,13 @@ async function signInToRegistrar(s: Session): Promise<void> {
 }
 
 /**
- * a registrar date (`YYYY-MM-DD`) and time (`HH:mm`) as a `ServerTime`; `undefined` for any other shape, and for
- * digits that aren't a time (`25:61`), which would parse to an invalid date
+ * a registrar date (`YYYY-MM-DD`) and time (`HH:mm`, or `H:mm` as in exams) as a `ServerTime`; `undefined` for any
+ * other shape, and for digits that aren't a time (`25:61`), which would parse to an invalid date
  */
 const beijingTime = (date: unknown, time: unknown): ServerTime | undefined => {
   if (typeof date !== 'string' || typeof time !== 'string') return undefined;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return undefined;
-  const serverTime: ServerTime = `${date}T${time}:00+08:00`;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{1,2}:\d{2}$/.test(time)) return undefined;
+  const serverTime: ServerTime = `${date}T${time.padStart(5, '0')}:00+08:00`;
   return Number.isFinite(Date.parse(serverTime)) ? serverTime : undefined;
 };
 

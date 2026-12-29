@@ -1,5 +1,8 @@
 # Changelog
 
+- v9.3.5
+  - `getCalendar` reads a time whose hour has no leading zero. The registrar writes exams that start at nine as `9:00`, and their `start` was left out
+
 - v9.3.4
   - Requires fetch-cookie 3.2.1 or newer (Node only). A `Cookie` or `Authorization` header is no longer passed on when a redirect leads to another origin; the cookies in the jar are still sent to the sites they belong to
 

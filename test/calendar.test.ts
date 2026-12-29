@@ -86,6 +86,16 @@ describe('getCalendar', () => {
     ]);
   });
 
+  it('reads an hour without a leading zero, as exams have it', async () => {
+    const server = setup(() =>
+      jsonp([{ dd: '6A101', fl: '考试', kssj: '9:00', jssj: '11:00', nq: '2025-01-06', nr: 'Calculus' }]),
+    );
+    const helper = await server.loggedInHelper();
+    const { events } = await helper.getCalendar('20250101', '20250110');
+
+    expect(events[0]).toMatchObject({ start: '2025-01-06T09:00:00+08:00', end: '2025-01-06T11:00:00+08:00' });
+  });
+
   it('gets a registrar ticket, authenticates and parses the JSONP calendar', async () => {
     const server = setup(() =>
       jsonp([{ dd: '6A101', fl: '上课', kssj: '08:00', jssj: '09:35', nq: '2025-03-03', nr: 'Calculus' }]),
